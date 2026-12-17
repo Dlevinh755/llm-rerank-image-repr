@@ -136,3 +136,37 @@ class LRURecRetriever:
             for i, u in enumerate(b):
                 out[u] = sc[i, np.asarray(cands[u])]
         return out
+
+    # ---- one LRURec model for E5 candidates AND the Table 5 LRURec baseline ----
+    HPARAMS = ("top_k", "max_len", "hidden_units", "num_blocks", "dropout", "attn_dropout", "batch_size",
+               "patience", "num_epochs", "lr", "weight_decay")
+
+    def save(self, path, data_fingerprint: str):
+        torch.save({"hparams": {k: getattr(self, k) for k in self.HPARAMS}, "item_count": self.item_count,
+                    "state_dict": {k: v.detach().cpu() for k, v in self.model.state_dict().items()},
+                    "best_epoch": self.best_epoch, "best_val_recall10": self.best_val_recall10, "log": self.log,
+                    "data_fingerprint": data_fingerprint}, str(path))
+
+    @classmethod
+    def load(cls, path, data_fingerprint: str, device=None) -> "LRURecRetriever":
+        ck = torch.load(str(path), map_location="cpu", weights_only=False)
+        if ck["data_fingerprint"] != data_fingerprint:
+            raise ValueError(f"{path} was trained on different splits (fingerprint mismatch); rebuild it")
+        r = cls(device=device, **ck["hparams"])
+        r.item_count = ck["item_count"]
+        cfg = NeuralLRUConfig(r.item_count, r.hidden_units, r.num_blocks, r.dropout, r.attn_dropout)
+        r.model = NeuralLRURec(cfg).to(r.device)
+        r.model.load_state_dict(ck["state_dict"])
+        r.model.eval()
+        r.best_epoch, r.best_val_recall10, r.log = ck["best_epoch"], ck["best_val_recall10"], ck["log"]
+        return r
+
+
+def splits_fingerprint(data_dir) -> str:
+    """sha256 of splits.json + items.json: ties a checkpoint to the exact data it was trained on."""
+    import hashlib
+    from pathlib import Path
+    h = hashlib.sha256()
+    for name in ("splits.json", "items.json"):
+        h.update((Path(data_dir) / name).read_bytes())
+    return h.hexdigest()[:16]

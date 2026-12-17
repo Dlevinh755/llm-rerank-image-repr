@@ -48,3 +48,24 @@ def test_vbpr_and_mmgcn_shapes_and_trainable_params():
     m.bpr_loss(u, p, n, 1e-4).backward()
     assert m.id_embedding.grad is not None and m.v_gcn.preference.grad is not None
     assert m.all_scores(u).shape == (2, I)
+
+
+def test_lrurec_checkpoint_roundtrip(tmp_path):
+    import torch
+    from llm_rerank.retrieval.lrurec import LRURecRetriever
+    rng = torch.Generator().manual_seed(0)
+    n_items = 30
+    train = {u: torch.randint(1, n_items + 1, (6,), generator=rng).tolist() for u in range(1, 21)}
+    val = {u: [int(torch.randint(1, n_items + 1, (1,), generator=rng))] for u in range(1, 21)}
+    r = LRURecRetriever(num_epochs=2, patience=5, batch_size=8, hidden_units=16, num_blocks=1, device="cpu")
+    r.fit(train, val, n_items)
+    r.save(tmp_path / "m.pt", "fp1")
+    r2 = LRURecRetriever.load(tmp_path / "m.pt", "fp1", device="cpu")
+    assert r2.best_epoch == r.best_epoch and r2.hidden_units == 16
+    seqs = {u: train[u] + val[u] for u in train}
+    cands = {u: list(range(1, 11)) for u in train}
+    a, b = r.score_candidates(seqs, cands), r2.score_candidates(seqs, cands)
+    assert all((abs(a[u] - b[u]) < 1e-5).all() for u in train)
+    import pytest
+    with pytest.raises(ValueError):
+        LRURecRetriever.load(tmp_path / "m.pt", "other", device="cpu")

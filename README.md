@@ -14,6 +14,8 @@ Ported from `seqreraking4rec` @ 47bf958 (read-only; nothing is pushed there).
 All baselines are scored on `test_random49.jsonl` and write the same `rankings.jsonl`, so CIs and paired
 tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggregate_baselines.py`).
 * Random, Popularity (train counts), LRURec (scores the 50 candidates; trained on train only, val = early stopping).
+  ONE LRURec model: `build_lrurec_candidates.py` trains it, writes `test_lrurec50.jsonl` and saves `candidates/lrurec_model.pt`;
+  `run_baseline.py --method lrurec` loads that file (refuses if splits/items changed), so both report the same `best_epoch`.
 * VBPR, MMGCN: CLIP ViT-B/32 features (`build_features.py --clip`), BPR, Adam lr 1e-3, <=100 epochs, patience 10,
   batch 512 (old repo defaults; the paper states none). Train items only; val only for early stopping; best checkpoint deep-copied.
   Non-sequential CF models never see the val item while the LLMs see it in the prompt history: state this in the paper.
@@ -108,7 +110,7 @@ python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ cap
 #   smoke = train on 1,000 seeded users (~63 optimizer steps at batch 16), score 200 seeded test users.
 #   G6 passes when the run finishes without error AND Recall@10 >= 0.25 on the 200 users (chance = 0.20);
 #   run.py prints 'G6: PASS|FAIL' and exits 1 on FAIL.
-python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
+python scripts/build_lrurec_candidates.py                       # LRURec top-50 + lrurec_model.pt (before the LRURec baseline)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py
 # VIP5 (separate venv with requirements-vip5.txt): python scripts/check_vip5.py && python scripts/run_vip5.py

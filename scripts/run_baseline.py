@@ -50,12 +50,17 @@ def main():
     elif a.method == "popularity":
         scores = simple.popularity_scores(rows, train_seqs)
     elif a.method == "lrurec":
-        from llm_rerank.retrieval.lrurec import LRURecRetriever
-        r = LRURecRetriever(num_epochs=a.epochs, patience=a.patience, device=str(dev)).fit(train_seqs, val_gt, n_items)
+        # The SAME model that produced test_lrurec50 (scripts/build_lrurec_candidates.py), not a second training.
+        from llm_rerank.retrieval.lrurec import LRURecRetriever, splits_fingerprint
+        ck = data / "candidates" / "lrurec_model.pt"
+        if not ck.exists():
+            sys.exit(f"{ck} missing: run scripts/build_lrurec_candidates.py first (one LRURec model for E5 and Table 5)")
+        r = LRURecRetriever.load(ck, splits_fingerprint(data), device=str(dev))
         sc = r.score_candidates({u: s["train"] + s["val"] for u, s in splits.items()},
                                 {x["user_id"]: x["candidates"] for x in rows})
         scores = [sc[x["user_id"]] for x in rows]
-        info = {"best_epoch": r.best_epoch, "best_val_recall@10": r.best_val_recall10, "log": r.log}
+        info = {"best_epoch": r.best_epoch, "best_val_recall@10": r.best_val_recall10, "log": r.log,
+                "model": str(ck), "note": "loaded, not retrained"}
     else:
         from llm_rerank.baselines.common import train_bpr
         z = np.load(data / "features" / "clip_vitb32.npz")

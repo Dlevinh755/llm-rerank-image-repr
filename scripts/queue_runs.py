@@ -85,7 +85,7 @@ def baseline_jobs(data, out_root, py, vip5_py, dataset) -> List[Job]:
         return Job(f"base-{method}@{dataset}", [py, "scripts/run_baseline.py", "--method", method, "--data", data, "--out-root", out_root]
                    + (["--device", "cpu"] if lane == "cpu" else []), lane, est, list(dep),
                    base / f"base-{method}_s42_random49" / "metrics.json", Path(out_root) / "logs" / f"{dataset}_base-{method}.log")
-    return [j("random", "cpu", 0), j("popularity", "cpu", 0), j("lrurec", "gpu", 3),
+    return [j("random", "cpu", 0), j("popularity", "cpu", 0), j("lrurec", "gpu", 3, [Path(data) / "candidates" / "lrurec_model.pt"]),
             j("vbpr", "gpu", 4, [clip]), j("mmgcn", "gpu", 6, [clip])]
 
 
