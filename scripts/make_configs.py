@@ -57,6 +57,9 @@ for v in (x for x in VIU_ALL if x != MAIN):      # E3: the two non-main variants
     write(f"beauty_0.6B_viu_random49_{v}", d)
 for f in list(Path("configs").glob("e2_*.yaml")) + list(Path("configs").glob("e4_*.yaml")):
     f.unlink()
+for f in Path("configs").glob("opt_*.yaml"):      # optional R3 runs: regenerated from scratch
+    f.unlink()
+mean_chars = None
 if Path(A.captions).exists():                     # E2: VIU cut to the mean caption length (characters)
     caps = json.loads(Path(A.captions).read_text(encoding="utf-8"))
     mean_chars = int(round(sum(len(str(c).strip()) for c in caps.values()) / len(caps)))
@@ -67,6 +70,21 @@ else:
     print(f"E2 skipped: {A.captions} not found (generate captions, then rerun make_configs)")
 d = base("beauty", "0.6B", "viu"); d["item_format"] = "fields"; d["tag"] = "viu-fields"   # E4
 write("e4_beauty_0.6B_viu_random49_fields", d)
+
+# ---- optional R3 runs (prefix opt_: never matched by the e1/e2/e3/e4 globs; queue plans r3x1 / r3x2) ----
+for m in ("text", "caption"):                     # R3-x1: E4 "fields" format in the other two modes, 0.6B
+    d = base("beauty", "0.6B", m); d["item_format"] = "fields"; d["tag"] = f"{m}-fields"
+    write(f"opt_e4_beauty_0.6B_{m}_random49_fields", d)
+if mean_chars is not None:                        # R3-x2: E2 on 4B, same image_max_chars as the 0.6B E2
+    d = base("beauty", "4B", "viu"); d["image_max_chars"] = mean_chars; d["tag"] = "viu-len-matched"
+    write("opt_e2_beauty_4B_viu_random49_len-matched", d)
+else:
+    print("R3-x2 E2 (4B) skipped: needs the captions for image_max_chars")
+for v in (x for x in VIU_ALL if x != MAIN):      # R3-x2: E3 variants on 4B, same max_seq_length rule as 0.6B
+    d = base("beauty", "4B", "viu"); d["viu_version"] = v; d["tag"] = f"viu-{v}"
+    if v in E3_LEN:
+        d["train"] = {"max_seq_length": int(E3_LEN[v])}
+    write(f"opt_e3_beauty_4B_viu_random49_{v}", d)
 for m in MODES:                                   # smoke test (G6): train on 1,000 users (~63 steps), score 200
     d = base("beauty", "0.6B", m); d["limit_users"] = 200; d["train_limit_users"] = 1000; d["tag"] = "smoke"
     write(f"smoke_beauty_0.6B_{m}", d)

@@ -94,3 +94,15 @@ def test_all_modes_read_same_candidate_file():
 def test_config_candidate_protocol_comes_from_config():
     c = load_config(ROOT / "configs" / "beauty_1.7B_viu_lrurec50.yaml")
     assert c.candidate_file() == "test_lrurec50.jsonl" and c.run_name.endswith("lrurec50")   # C5
+
+
+def test_fields_format_in_text_mode_and_inline_unchanged():
+    from llm_rerank.prompt import PromptCfg, render_item
+
+    class S:
+        def text(self, i): return "Rose oil"
+        def image_part(self, i, mode): return None if mode == "text" else "pink bottle"
+    assert render_item(S(), 1, "text", PromptCfg()) == "Rose oil"                               # E1 inline: unchanged
+    assert render_item(S(), 1, "text", PromptCfg(item_format="fields")) == "Description: Rose oil"
+    assert render_item(S(), 1, "viu", PromptCfg(item_format="fields")) == "Description: Rose oil | VIU: pink bottle"
+    assert render_item(S(), 1, "viu", PromptCfg()) == "Rose oil (VIU: pink bottle)"

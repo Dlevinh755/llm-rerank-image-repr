@@ -8,6 +8,8 @@ Item rendering (item_format = "inline", default, as in the paper):
   text    -> "<text>"
   caption -> "<text> (Image: <caption>)"
   viu     -> "<text> (VIU: <viu>)"
+item_format = "fields" (E4 / R3-x1): "Description: <text> | Image: <caption>" / "... | VIU: <viu>", and
+"Description: <text>" in text mode.
 """
 import string
 from dataclasses import dataclass
@@ -37,8 +39,10 @@ def truncate_words(s: str, n: int) -> str:
 def render_item(store, item_id: int, mode: str, cfg: PromptCfg) -> str:
     text = store.text(item_id)
     part = store.image_part(item_id, mode)
-    if part is None:
-        return text
+    if part is None:                       # text mode
+        # default inline -> bare text (E1 unchanged); fields -> "Description: <text>" so the R3-x1 text run has the
+        # same explicit structure as its caption/viu counterparts
+        return f"Description: {text}" if cfg.item_format == "fields" else text
     if cfg.image_max_chars is not None and len(part) > cfg.image_max_chars:
         part = truncate_words(part, cfg.image_max_chars)
     if cfg.item_format == "inline":
