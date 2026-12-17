@@ -11,13 +11,13 @@ import argparse, gc, json, sys, time
 from pathlib import Path
 import numpy as np, torch, torch.nn.functional as F
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import bench, candidates as C
-from mtap.config import MODEL_IDS, RunCfg, TrainCfg
-from mtap.examples import build_examples
-from mtap.prompt import PromptCfg, label_token_ids
-from mtap.score import score_examples
-from mtap.store import ItemStore
-from mtap.train import add_lora, answer_logits, collate_left, load_base, set_seed
+from llm_rerank import bench, candidates as C
+from llm_rerank.config import MODEL_IDS, RunCfg, TrainCfg
+from llm_rerank.examples import build_examples
+from llm_rerank.prompt import PromptCfg, label_token_ids
+from llm_rerank.score import score_examples
+from llm_rerank.store import ItemStore
+from llm_rerank.train import add_lora, answer_logits, collate_left, load_base, set_seed
 
 
 def set_ckpt(model, on):

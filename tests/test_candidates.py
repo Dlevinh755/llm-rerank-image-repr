@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mtap import candidates as C
-from mtap.metrics import metrics_from_ranks
+from llm_rerank import candidates as C
+from llm_rerank.metrics import metrics_from_ranks
 
 D = Path(__file__).resolve().parents[1] / "data" / "processed" / "beauty"
 pytestmark = pytest.mark.skipif(not (D / "candidates" / "test_random49.jsonl").exists(),

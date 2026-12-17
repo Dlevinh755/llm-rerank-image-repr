@@ -3,9 +3,9 @@ import json
 import types
 from pathlib import Path
 
-from mtap import gpumon
-from mtap.config import RunCfg
-from mtap.tuning import apply_tuned
+from llm_rerank import gpumon
+from llm_rerank.config import RunCfg
+from llm_rerank.tuning import apply_tuned
 
 ROOT = Path(__file__).resolve().parents[1]
 

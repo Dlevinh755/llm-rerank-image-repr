@@ -6,8 +6,8 @@ import argparse, json, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap.metrics import per_user_metrics
-from mtap.stats import bootstrap_ci, paired_bootstrap, wilcoxon_p
+from llm_rerank.metrics import per_user_metrics
+from llm_rerank.stats import bootstrap_ci, paired_bootstrap, wilcoxon_p
 
 SIZES, MODES = ["0.6B", "1.7B", "4B"], ["text", "caption", "viu"]
 MODE_NAME = {"text": "Text", "caption": "CAP", "viu": "VD"}

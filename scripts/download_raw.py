@@ -4,7 +4,7 @@ Beauty raw files are already copied from the old repo; run this only for Sports.
 import argparse, shutil, sys, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap.data.amazon import LOCAL_FILES, raw_urls
+from llm_rerank.data.amazon import LOCAL_FILES, raw_urls
 
 
 def main():

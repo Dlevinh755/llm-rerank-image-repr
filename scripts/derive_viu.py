@@ -6,9 +6,9 @@ import argparse, json, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap.features.viu_clean import CANON_KEYS
-from mtap.features.viu_reduce import reduce_viu_for_reranker
-from mtap.features.viu_structured import flatten, parse_structured, render_bullets
+from llm_rerank.features.viu_clean import CANON_KEYS
+from llm_rerank.features.viu_reduce import reduce_viu_for_reranker
+from llm_rerank.features.viu_structured import flatten, parse_structured, render_bullets
 
 
 def main():

@@ -6,16 +6,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import numpy as np
-from mtap import bench, candidates as C
-from mtap.gpumon import GpuMonitor
-from mtap.tuning import apply_tuned
-from mtap.config import load_config, dump_config
-from mtap.examples import build_examples
-from mtap.metrics import metrics_from_ranks
-from mtap.prompt import PromptCfg, label_token_ids
-from mtap.score import rank_of_target, score_examples
-from mtap.store import ItemStore
-from mtap.train import load_base, set_seed, train_lora
+from llm_rerank import bench, candidates as C
+from llm_rerank.gpumon import GpuMonitor
+from llm_rerank.tuning import apply_tuned
+from llm_rerank.config import load_config, dump_config
+from llm_rerank.examples import build_examples
+from llm_rerank.metrics import metrics_from_ranks
+from llm_rerank.prompt import PromptCfg, label_token_ids
+from llm_rerank.score import rank_of_target, score_examples
+from llm_rerank.store import ItemStore
+from llm_rerank.train import load_base, set_seed, train_lora
 
 ROOT = Path(__file__).resolve().parents[1]
 

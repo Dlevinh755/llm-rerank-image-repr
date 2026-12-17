@@ -4,8 +4,8 @@ import argparse, json, random, sys
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import candidates as C
-from mtap.retrieval.lrurec import LRURecRetriever
+from llm_rerank import candidates as C
+from llm_rerank.retrieval.lrurec import LRURecRetriever
 
 
 def main():

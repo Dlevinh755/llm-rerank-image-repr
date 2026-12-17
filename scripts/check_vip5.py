@@ -10,11 +10,11 @@ import argparse, sys
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import candidates as C
-from mtap.baselines.vip5.data import EXTRA, collate, encode_prompt, encode_targets, prompt_text
-from mtap.baselines.vip5.model import build_vip5
-from mtap.baselines.vip5.train import score_rows
-from mtap.store import ItemStore
+from llm_rerank import candidates as C
+from llm_rerank.baselines.vip5.data import EXTRA, collate, encode_prompt, encode_targets, prompt_text
+from llm_rerank.baselines.vip5.model import build_vip5
+from llm_rerank.baselines.vip5.train import score_rows
+from llm_rerank.store import ItemStore
 
 
 def main():

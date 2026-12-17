@@ -2,7 +2,7 @@
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import candidates as C
+from llm_rerank import candidates as C
 
 
 def main():

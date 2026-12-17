@@ -4,7 +4,7 @@ Image download/verification is NOT done here (see scripts/download_images.py).""
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap.data.amazon import build_interactions, dataset_stats, make_splits
+from llm_rerank.data.amazon import build_interactions, dataset_stats, make_splits
 
 
 def main():

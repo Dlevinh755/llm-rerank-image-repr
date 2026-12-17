@@ -8,12 +8,12 @@ import argparse, json, sys, time
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import bench, candidates as C
-from mtap.baselines import simple
-from mtap.metrics import metrics_from_ranks
-from mtap.score import rank_of_target
-from mtap.store import ItemStore, load_splits
-from mtap.train import set_seed
+from llm_rerank import bench, candidates as C
+from llm_rerank.baselines import simple
+from llm_rerank.metrics import metrics_from_ranks
+from llm_rerank.score import rank_of_target
+from llm_rerank.store import ItemStore, load_splits
+from llm_rerank.train import set_seed
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,22 +50,22 @@ def main():
     elif a.method == "popularity":
         scores = simple.popularity_scores(rows, train_seqs)
     elif a.method == "lrurec":
-        from mtap.retrieval.lrurec import LRURecRetriever
+        from llm_rerank.retrieval.lrurec import LRURecRetriever
         r = LRURecRetriever(num_epochs=a.epochs, patience=a.patience, device=str(dev)).fit(train_seqs, val_gt, n_items)
         sc = r.score_candidates({u: s["train"] + s["val"] for u, s in splits.items()},
                                 {x["user_id"]: x["candidates"] for x in rows})
         scores = [sc[x["user_id"]] for x in rows]
         info = {"best_epoch": r.best_epoch, "best_val_recall@10": r.best_val_recall10, "log": r.log}
     else:
-        from mtap.baselines.common import train_bpr
+        from llm_rerank.baselines.common import train_bpr
         z = np.load(data / "features" / "clip_vitb32.npz")
         assert [str(x) for x in z["asins"]] == [store.asin(i) for i in range(1, n_items + 1)], "CLIP rows != item order"
         img, txt = torch.tensor(z["image"]), torch.tensor(z["text"])
         if a.method == "vbpr":
-            from mtap.baselines.vbpr import VBPR
+            from llm_rerank.baselines.vbpr import VBPR
             model, reg = VBPR(n_users, n_items, img.to(dev), 128, 128).to(dev), 0.01
         else:
-            from mtap.baselines.mmgcn import MMGCN
+            from llm_rerank.baselines.mmgcn import MMGCN
             e = np.array([(u - 1, i - 1) for u, s in train_seqs.items() for i in s]).T
             model, reg = MMGCN(n_users, n_items, torch.tensor(e), img, txt, 64).to(dev), 1e-4
         info = train_bpr(model, train_seqs, val_gt, n_items, exclude, a.seed, dev, a.lr, a.epochs,

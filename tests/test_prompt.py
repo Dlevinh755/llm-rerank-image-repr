@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from mtap import examples as ex_mod, prompt as P, score as score_mod, train as train_mod
-from mtap.config import load_config
-from mtap.prompt import LABELS, PromptCfg, build_prompt, encode_example, label_token_ids
-from mtap.store import ItemStore
+from llm_rerank import examples as ex_mod, prompt as P, score as score_mod, train as train_mod
+from llm_rerank.config import load_config
+from llm_rerank.prompt import LABELS, PromptCfg, build_prompt, encode_example, label_token_ids
+from llm_rerank.store import ItemStore
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -1,5 +1,5 @@
 import numpy as np
-from mtap.stats import bootstrap_ci, paired_bootstrap, wilcoxon_p
+from llm_rerank.stats import bootstrap_ci, paired_bootstrap, wilcoxon_p
 
 
 def test_ci_contains_mean():

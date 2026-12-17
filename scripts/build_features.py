@@ -37,22 +37,22 @@ def main():
         return ok
 
     if a.images:
-        from mtap.features.images import download_all
+        from llm_rerank.features.images import download_all
         ok = download_all(items, img_dir)
         print(f"valid images: {len(ok)}/{len(items)}")
     if a.caption:
-        from mtap.features.blip2_caption import generate_captions
+        from llm_rerank.features.blip2_caption import generate_captions
         generate_captions(paths(), fdir / "blip2_caption.json", batch_size=a.batch_size or 32)
     if a.clip:
-        from mtap.features.clip_embed import build_clip
+        from llm_rerank.features.clip_embed import build_clip
         paths()                                            # aborts if any image is missing
         build_clip(items, img_dir, fdir / "clip_vitb32.npz")
     if a.viu:
-        from mtap.features.viu import generate_viu
+        from llm_rerank.features.viu import generate_viu
         validator = None
         out = fdir / f"viu_{a.viu}.json"
         if a.viu == "structured":     # raw multi-line output; flattened later by scripts/derive_viu.py
-            from mtap.features.viu_structured import parse_structured
+            from llm_rerank.features.viu_structured import parse_structured
             validator = lambda t: parse_structured(t) is not None
             out = fdir / "viu_structured_raw.json"
         generate_viu(paths(), out, a.viu, batch_size=a.batch_size or 8, validator=validator)

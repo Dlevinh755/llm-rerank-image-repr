@@ -5,7 +5,7 @@ import argparse, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from transformers import AutoTokenizer
-from mtap.prompt import LABELS, label_token_ids, render_chat
+from llm_rerank.prompt import LABELS, label_token_ids, render_chat
 
 
 def main():

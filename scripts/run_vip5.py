@@ -7,14 +7,14 @@ import argparse, json, sys
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mtap import bench, candidates as C
-from mtap.baselines.vip5.data import encode_targets
-from mtap.baselines.vip5.model import build_vip5
-from mtap.baselines.vip5.train import score_rows, train_vip5
-from mtap.metrics import metrics_from_ranks
-from mtap.score import rank_of_target
-from mtap.store import ItemStore, load_splits
-from mtap.train import set_seed
+from llm_rerank import bench, candidates as C
+from llm_rerank.baselines.vip5.data import encode_targets
+from llm_rerank.baselines.vip5.model import build_vip5
+from llm_rerank.baselines.vip5.train import score_rows, train_vip5
+from llm_rerank.metrics import metrics_from_ranks
+from llm_rerank.score import rank_of_target
+from llm_rerank.store import ItemStore, load_splits
+from llm_rerank.train import set_seed
 
 ROOT = Path(__file__).resolve().parents[1]
 

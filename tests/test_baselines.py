@@ -1,11 +1,11 @@
 import numpy as np
 import torch
 
-from mtap.baselines.common import make_pairs, sample_negatives
-from mtap.baselines.mmgcn import MMGCN
-from mtap.baselines.simple import popularity_scores, random_scores
-from mtap.baselines.vbpr import VBPR
-from mtap.score import rank_of_target
+from llm_rerank.baselines.common import make_pairs, sample_negatives
+from llm_rerank.baselines.mmgcn import MMGCN
+from llm_rerank.baselines.simple import popularity_scores, random_scores
+from llm_rerank.baselines.vbpr import VBPR
+from llm_rerank.score import rank_of_target
 
 
 def toy_rows():

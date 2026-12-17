@@ -1,6 +1,6 @@
 import math
 import random
-from mtap.metrics import (recall_at_k, ndcg_at_k, hit_at_k, metrics_from_ranks,
+from llm_rerank.metrics import (recall_at_k, ndcg_at_k, hit_at_k, metrics_from_ranks,
                           per_user_metrics)
 
 

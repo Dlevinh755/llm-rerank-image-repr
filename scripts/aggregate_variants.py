@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from aggregate import load_run, fmt_ci
-from mtap.stats import paired_bootstrap, wilcoxon_p
+from llm_rerank.stats import paired_bootstrap, wilcoxon_p
 
 COLS = ["Recall@1", "Recall@10", "NDCG@10"]
 

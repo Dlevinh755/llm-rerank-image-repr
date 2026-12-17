@@ -8,8 +8,8 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
-from mtap.metrics import ndcg_at_k, recall_at_k
-from mtap.retrieval.neural_lru import NeuralLRUConfig, NeuralLRURec
+from llm_rerank.metrics import ndcg_at_k, recall_at_k
+from llm_rerank.retrieval.neural_lru import NeuralLRUConfig, NeuralLRURec
 
 
 class _TrainDS(Dataset):

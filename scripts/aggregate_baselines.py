@@ -7,8 +7,8 @@ import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mtap.metrics import per_user_metrics
-from mtap.stats import paired_bootstrap, wilcoxon_p
+from llm_rerank.metrics import per_user_metrics
+from llm_rerank.stats import paired_bootstrap, wilcoxon_p
 from aggregate import fmt_ci
 
 COLS = ["Recall@1", "Recall@5", "Recall@10", "Recall@20", "NDCG@5", "NDCG@10", "NDCG@20"]

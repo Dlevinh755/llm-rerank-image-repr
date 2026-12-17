@@ -5,10 +5,10 @@ import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from transformers import AutoTokenizer
-from mtap import candidates as C
-from mtap.bench import token_stats
-from mtap.prompt import PromptCfg, build_prompt, encode_example, label_token_ids
-from mtap.store import ItemStore
+from llm_rerank import candidates as C
+from llm_rerank.bench import token_stats
+from llm_rerank.prompt import PromptCfg, build_prompt, encode_example, label_token_ids
+from llm_rerank.store import ItemStore
 
 
 def main():

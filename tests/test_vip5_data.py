@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from mtap.baselines.vip5.data import EXTRA, collate, encode_prompt, prompt_text, whole_word_ids
+from llm_rerank.baselines.vip5.data import EXTRA, collate, encode_prompt, prompt_text, whole_word_ids
 
 
 class StubTok:

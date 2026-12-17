@@ -19,9 +19,9 @@ from typing import List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from mtap.config import load_config
-from mtap.gpumon import read_gpu
-from mtap.tuning import tuning_path
+from llm_rerank.config import load_config
+from llm_rerank.gpumon import read_gpu
+from llm_rerank.tuning import tuning_path
 
 DEFAULT_EST = {"0.6B": 24.0, "1.7B": 40.0, "4B": 70.0}
 SIZE_ORDER = {"0.6B": 0, "1.7B": 1, "4B": 2}
