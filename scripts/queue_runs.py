@@ -1,0 +1,187 @@
+"""Run many jobs concurrently under a VRAM budget (and a separate CPU lane), skipping finished runs.
+Why: a small model does not saturate an H100, and baselines/CPU work can overlap with LLM training.
+Safety: seeds are fixed per process; concurrency does not change what a run computes (bf16 kernels may differ
+in the last bits). Checkpointing: run.py skips training when the adapter exists, finished runs have metrics.json.
+
+Plans (combine freely):  e1  e3  e5  sports  baselines  vip5
+  python scripts/queue_runs.py --plan e1 --workers 2 --dry-run
+  python scripts/queue_runs.py --plan e1 e5 baselines --workers 3 --cpu-workers 2
+VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); without it conservative guesses are used
+(0.6B 24 GB, 1.7B 40 GB, 4B 70 GB) so at most one big job runs at a time. A job is launched when
+    est <= min(total - sum(est of running jobs), total - used_now) - safety,
+or when no GPU job is running (so an over-estimated job can never block the queue forever).
+E5 (lrurec50) jobs wait until the matching random49 adapter exists. Jobs whose dependency can never appear
+(e.g. its training job failed) are reported and skipped when nothing else can progress."""
+import argparse, json, os, subprocess, sys, time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List, Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from mtap.config import load_config
+from mtap.gpumon import read_gpu
+from mtap.tuning import tuning_path
+
+DEFAULT_EST = {"0.6B": 24.0, "1.7B": 40.0, "4B": 70.0}
+SIZE_ORDER = {"0.6B": 0, "1.7B": 1, "4B": 2}
+MODE_ORDER = {"text": 0, "caption": 1, "viu": 2}
+
+
+@dataclass
+class Job:
+    name: str
+    cmd: List[str]
+    lane: str = "gpu"                    # gpu | cpu
+    est_gb: float = 0.0
+    depends: List[Path] = field(default_factory=list)
+    done: Optional[Path] = None
+    log: Optional[Path] = None
+    proc: Optional[subprocess.Popen] = None
+    t0: float = 0.0
+
+
+def est_vram(size: str, out_root: str) -> float:
+    p = tuning_path(size, out_root)
+    if p.exists():
+        return float(json.loads(p.read_text())["recommended"]["est_vram_gb"])
+    return DEFAULT_EST[size]
+
+
+def llm_jobs(patterns, out_root, py) -> List[Job]:
+    cfgs = []
+    for pat in patterns:
+        for f in sorted((ROOT / "configs").glob(pat)):
+            if f.name.startswith("smoke_"):
+                continue
+            cfgs.append((f, load_config(f)))
+    cfgs.sort(key=lambda fc: (fc[1].candidates == "lrurec50", fc[1].dataset, SIZE_ORDER[fc[1].size],
+                              MODE_ORDER[fc[1].mode], fc[0].name))
+    jobs = []
+    for f, c in cfgs:
+        out = c.out_dir(out_root)
+        dep = []
+        if c.candidates == "lrurec50":
+            src = Path(c.adapter_from) if c.adapter_from else out.parent / f"{c.size}_{c.mode}_s{c.seed}_random49" / "adapter"
+            dep = [src / "adapter_config.json"]
+        jobs.append(Job(c.run_name + f"@{c.dataset}", [py, "scripts/run.py", "--config", str(f), "--out-root", out_root],
+                        "gpu", est_vram(c.size, out_root), dep, out / "metrics.json", Path(out_root) / "logs" / f"{c.dataset}_{c.run_name}.log"))
+    return jobs
+
+
+def baseline_jobs(data, out_root, py, vip5_py, dataset) -> List[Job]:
+    base = Path(out_root) / dataset
+    clip = Path(data) / "features" / "clip_vitb32.npz"
+    def j(method, lane, est, dep=()):
+        return Job(f"base-{method}@{dataset}", [py, "scripts/run_baseline.py", "--method", method, "--data", data, "--out-root", out_root]
+                   + (["--device", "cpu"] if lane == "cpu" else []), lane, est, list(dep),
+                   base / f"base-{method}_s42_random49" / "metrics.json", Path(out_root) / "logs" / f"{dataset}_base-{method}.log")
+    return [j("random", "cpu", 0), j("popularity", "cpu", 0), j("lrurec", "gpu", 3),
+            j("vbpr", "gpu", 4, [clip]), j("mmgcn", "gpu", 6, [clip])]
+
+
+def vip5_job(data, out_root, vip5_py, dataset) -> Job:
+    clip = Path(data) / "features" / "clip_vitb32.npz"
+    return Job(f"base-vip5@{dataset}", [vip5_py, "scripts/run_vip5.py", "--data", data, "--out-root", out_root], "gpu", 30.0,
+               [clip], Path(out_root) / dataset / "base-vip5_s42_random49" / "metrics.json",
+               Path(out_root) / "logs" / f"{dataset}_base-vip5.log")
+
+
+def build_plan(plans, a) -> List[Job]:
+    py = a.python
+    jobs: List[Job] = []
+    if "e1" in plans: jobs += llm_jobs(["beauty_*_random49.yaml"], a.out_root, py)
+    if "e3" in plans: jobs += llm_jobs(["beauty_0.6B_viu_random49_*.yaml"], a.out_root, py)
+    if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py)
+    if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py)
+    if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
+    if "vip5" in plans: jobs.append(vip5_job(a.data, a.out_root, a.vip5_python, "beauty"))
+    seen, uniq = set(), []
+    for j in jobs:                                   # drop duplicates if plans overlap (keep first occurrence)
+        if j.name not in seen:
+            seen.add(j.name); uniq.append(j)
+    return uniq
+
+
+def can_launch(job: Job, running: List[Job], a) -> bool:
+    gpu_run = [r for r in running if r.lane == "gpu"]
+    if job.lane == "cpu":
+        return len([r for r in running if r.lane == "cpu"]) < a.cpu_workers
+    if len(gpu_run) >= a.workers:
+        return False
+    if not gpu_run:
+        return True                                  # never starve the queue because of an estimate
+    g = read_gpu()
+    if g is None:
+        return False                                 # cannot see memory: stay sequential
+    total_gb, used_gb = g[2] / 1024, g[1] / 1024
+    avail = min(total_gb - sum(r.est_gb for r in gpu_run), total_gb - used_gb) - a.safety_gb
+    return job.est_gb <= avail
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e3", "e5", "sports", "baselines", "vip5"])
+    ap.add_argument("--workers", type=int, default=2, help="max concurrent GPU jobs")
+    ap.add_argument("--cpu-workers", type=int, default=2)
+    ap.add_argument("--safety-gb", type=float, default=4.0)
+    ap.add_argument("--stagger", type=float, default=120.0, help="seconds between GPU launches (model load + first steps)")
+    ap.add_argument("--poll", type=float, default=10.0)
+    ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--vip5-python", default=sys.executable, help="python of the VIP5 virtualenv")
+    ap.add_argument("--data", default="data/processed/beauty")
+    ap.add_argument("--out-root", default="outputs")
+    ap.add_argument("--force", action="store_true", help="rerun jobs that already have metrics.json")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    jobs = build_plan(a.plan, a)
+    if a.dry_run:
+        for j in jobs:
+            state = "DONE" if (j.done and j.done.exists() and not a.force) else "todo"
+            print(f"[{state}] {j.lane:3} est {j.est_gb:5.1f} GB  {j.name}  deps={[str(d) for d in j.depends]}")
+        return
+    (Path(a.out_root) / "logs").mkdir(parents=True, exist_ok=True)
+    pending, running, results = list(jobs), [], {}
+    last_gpu = 0.0
+    try:
+        while pending or running:
+            for j in list(running):
+                rc = j.proc.poll()
+                if rc is not None:
+                    running.remove(j)
+                    results[j.name] = {"rc": rc, "minutes": round((time.time() - j.t0) / 60, 1)}
+                    print(f"[{time.strftime('%H:%M:%S')}] finished {j.name} rc={rc} ({results[j.name]['minutes']} min)", flush=True)
+            launched = False
+            for j in list(pending):
+                if j.done and j.done.exists() and not a.force:
+                    pending.remove(j); results[j.name] = {"rc": "skipped (already done)", "minutes": 0}; continue
+                if not all(d.exists() for d in j.depends):
+                    continue
+                if j.lane == "gpu" and time.time() - last_gpu < a.stagger and any(r.lane == "gpu" for r in running):
+                    continue
+                if can_launch(j, running, a):
+                    j.log.parent.mkdir(parents=True, exist_ok=True)
+                    j.proc = subprocess.Popen(j.cmd, cwd=ROOT, stdout=open(j.log, "w"), stderr=subprocess.STDOUT,
+                                              env={**os.environ, "PYTHONUNBUFFERED": "1"})
+                    j.t0 = time.time(); running.append(j); pending.remove(j); launched = True
+                    if j.lane == "gpu": last_gpu = time.time()
+                    print(f"[{time.strftime('%H:%M:%S')}] launched {j.name} (est {j.est_gb} GB) -> {j.log}", flush=True)
+            if not running and pending and not launched:
+                blocked = [j.name for j in pending]
+                print("NOTHING can progress (missing dependencies?):", blocked)
+                for n in blocked:
+                    results[n] = {"rc": "blocked", "minutes": 0}
+                break
+            time.sleep(a.poll)
+    except KeyboardInterrupt:
+        print("interrupted: terminating children")
+        for j in running:
+            j.proc.terminate()
+    (Path(a.out_root) / "logs" / "queue_summary.json").write_text(json.dumps(results, indent=1))
+    bad = {k: v for k, v in results.items() if v["rc"] not in (0, "skipped (already done)")}
+    print(f"done: {len(results) - len(bad)} ok/skipped, {len(bad)} problem(s): {list(bad)}")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

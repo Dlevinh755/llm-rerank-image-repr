@@ -1,0 +1,74 @@
+import importlib.util
+import json
+import types
+from pathlib import Path
+
+from mtap import gpumon
+from mtap.config import RunCfg
+from mtap.tuning import apply_tuned
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_queue():
+    spec = importlib.util.spec_from_file_location("queue_runs", ROOT / "scripts" / "queue_runs.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+def test_apply_tuned_changes_only_throughput_knobs(tmp_path):
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps({"recommended": {"micro_batch_size": 8, "gradient_checkpointing": False,
+                                             "score_batch_tokens": 262144, "est_vram_gb": 30}}))
+    cfg = RunCfg(); lr, bs, ep = cfg.train.lr, cfg.train.batch_size, cfg.train.epochs
+    out = apply_tuned(cfg, str(f))
+    assert (cfg.train.micro_batch_size, cfg.train.gradient_checkpointing, cfg.score.batch_tokens) == (8, False, 262144)
+    assert (cfg.train.lr, cfg.train.batch_size, cfg.train.epochs) == (lr, bs, ep)     # maths untouched
+    assert "est_vram_gb" not in out
+
+
+def test_apply_tuned_none_and_missing_auto(tmp_path):
+    cfg = RunCfg()
+    assert apply_tuned(cfg, "none") is None
+    assert apply_tuned(cfg, "auto", out_root=str(tmp_path)) is None
+
+
+def test_gpumon_summary_per_phase():
+    s = [{"phase": "train", "util": u, "mem_mb": 1024 * 10, "cpu": 50.0} for u in (40, 60, 80)] + \
+        [{"phase": "score", "util": 90, "mem_mb": 2048 * 10, "cpu": None}]
+    r = gpumon.summarize(s)
+    assert r["gpu_util_mean_train"] == 60 and r["gpu_mem_max_gb_score"] == 20 and r["cpu_util_mean_train"] == 50
+    assert "cpu_util_mean_score" not in r
+
+
+def _args(**kw):
+    d = dict(python="python", vip5_python="python", data="data/processed/beauty", out_root="outputs", workers=2,
+             cpu_workers=2, safety_gb=4.0)
+    d.update(kw)
+    return types.SimpleNamespace(**d)
+
+
+def test_plan_orders_sizes_and_e5_depends_on_adapter():
+    q = load_queue()
+    e1 = q.build_plan(["e1"], _args())
+    assert len(e1) == 9 and [j.name.split("_")[0] for j in e1][:3] == ["0.6B"] * 3 and e1[-1].name.startswith("4B_viu")
+    e5 = q.build_plan(["e5"], _args())
+    assert len(e5) == 3 and all(j.depends and "random49/adapter" in str(j.depends[0]).replace("\\", "/") for j in e5)
+    assert len(q.build_plan(["e3"], _args())) == 2
+    assert len(q.build_plan(["e1", "e3", "e1"], _args())) == 11                    # no duplicates
+
+
+def test_can_launch_rules(monkeypatch):
+    q = load_queue()
+    big = q.Job("big", [], "gpu", 70.0)
+    small = q.Job("small", [], "gpu", 20.0)
+    assert q.can_launch(big, [], _args())                                           # nothing running: always allowed
+    monkeypatch.setattr(q, "read_gpu", lambda: (50.0, 30 * 1024.0, 80 * 1024.0))     # 30 of 80 GB used
+    running = [q.Job("r", [], "gpu", 24.0)]
+    assert q.can_launch(small, running, _args())                                    # 80-24=56 and 80-30=50, minus 4 safety >= 20
+    assert not q.can_launch(big, running, _args())
+    assert not q.can_launch(small, [q.Job("a", [], "gpu", 1.0), q.Job("b", [], "gpu", 1.0)], _args())   # worker cap
+    monkeypatch.setattr(q, "read_gpu", lambda: None)
+    assert not q.can_launch(small, running, _args())                                # blind -> stay sequential
+    cpu = q.Job("c", [], "cpu", 0.0)
+    assert q.can_launch(cpu, running, _args())
