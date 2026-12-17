@@ -20,7 +20,7 @@ import numpy as np
 
 HIST_LEN = 5
 N_NEG = 49
-SPLIT_CODE = {"train": 1, "test_random49": 2, "test_lrurec50": 3}
+SPLIT_CODE = {"train": 1, "test_random49": 2, "test_lrurec50": 3, "val_random49": 4}
 
 
 def _rng(seed: int, split: str, uid: int) -> np.random.Generator:
@@ -67,6 +67,23 @@ def build_test_random49(splits, n_items, seed=42, hist_len=HIST_LEN, n_neg=N_NEG
         cands = [target] + sample_negatives(rng, all_items, exclude, n_neg)
         rng.shuffle(cands)
         rows.append(_record(uid, history, target, [int(c) for c in cands], "test_random49"))
+    return rows
+
+
+def build_val_random49(splits, n_items, seed=42, hist_len=HIST_LEN, n_neg=N_NEG):
+    """Validation candidates (target = val item, 49 negatives, same exclusion rule). Used ONLY for
+    early stopping of the VIP5 baseline; not stored as a file (deterministic)."""
+    all_items = np.arange(1, n_items + 1, dtype=np.int64)
+    rows = []
+    for uid in sorted(splits):
+        s = splits[uid]
+        target = s["val"][0]
+        history = s["train"][-hist_len:]
+        rng = _rng(seed, "val_random49", uid)
+        exclude = set(s["train"]) | set(s["val"]) | set(s["test"])
+        cands = [target] + sample_negatives(rng, all_items, exclude, n_neg)
+        rng.shuffle(cands)
+        rows.append(_record(uid, history, target, [int(c) for c in cands], "val_random49"))
     return rows
 
 
