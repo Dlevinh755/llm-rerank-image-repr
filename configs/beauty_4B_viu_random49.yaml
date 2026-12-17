@@ -1,0 +1,7 @@
+dataset: beauty
+data_dir: data/processed/beauty
+size: 4B
+mode: viu
+seed: 42
+candidates: random49
+viu_version: structured

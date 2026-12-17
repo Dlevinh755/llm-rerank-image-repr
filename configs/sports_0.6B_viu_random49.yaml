@@ -1,0 +1,7 @@
+dataset: sports
+data_dir: data/processed/sports
+size: 0.6B
+mode: viu
+seed: 42
+candidates: random49
+viu_version: structured

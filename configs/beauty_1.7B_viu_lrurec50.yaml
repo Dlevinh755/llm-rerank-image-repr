@@ -1,0 +1,7 @@
+dataset: beauty
+data_dir: data/processed/beauty
+size: 1.7B
+mode: viu
+seed: 42
+candidates: lrurec50
+viu_version: structured
