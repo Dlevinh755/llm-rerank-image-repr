@@ -7,6 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import numpy as np
 from mtap import bench, candidates as C
+from mtap.gpumon import GpuMonitor
+from mtap.tuning import apply_tuned
 from mtap.config import load_config, dump_config
 from mtap.examples import build_examples
 from mtap.metrics import metrics_from_ranks
@@ -32,11 +34,16 @@ def main():
     ap.add_argument("--stage", default="all", choices=["all", "train", "score"])
     ap.add_argument("--retrain", action="store_true")
     ap.add_argument("--out-root", default="outputs")
+    ap.add_argument("--tuned", default="auto", help="none | auto (outputs/tuning/<size>.json if present) | path")
     a = ap.parse_args()
 
     cfg = load_config(a.config)
+    tuned = apply_tuned(cfg, a.tuned, a.out_root)      # micro-batch / checkpointing / score batch only
     out = cfg.out_dir(a.out_root); out.mkdir(parents=True, exist_ok=True)
-    dump_config(cfg, out / "config.yaml")
+    dump_config(cfg, out / "config.yaml")               # resolved config (after tuning)
+    if tuned:
+        (out / "tuned.json").write_text(json.dumps(tuned, indent=1)); print("tuned:", tuned)
+    mon = GpuMonitor(out / "gpu_util.csv").start()
     env = bench.env_info(ROOT)
     (out / "env.json").write_text(json.dumps(env, indent=1))
     set_seed(cfg.seed)
@@ -68,6 +75,7 @@ def main():
         train_rows = subset(C.read_jsonl(data / "candidates" / "train_candidates.jsonl"), cfg.limit_users, cfg.seed)
         ex = build_examples(train_rows, cfg.mode, store, tok, pcfg, max_len, label_ids)
         eff["train_prompt_tokens"] = bench.token_stats([len(e["ids"]) for e in ex])
+        mon.mark("train")
         bench.reset_peak()
         with bench.Timer() as t:
             model, tstats = train_lora(model, tok, ex, cfg.train, cfg.seed)
@@ -82,6 +90,7 @@ def main():
     # ---- score ----
     rows = subset(C.read_jsonl(data / "candidates" / cfg.candidate_file()), cfg.limit_users, cfg.seed)
     ex = build_examples(rows, cfg.mode, store, tok, pcfg, max_len, label_ids)
+    mon.mark("score")
     bench.reset_peak()
     scores, secs = score_examples(model, tok, ex, label_ids, cfg.score.batch_tokens)
     ranks = [rank_of_target(s, r["target_pos"]) for s, r in zip(scores, rows)]
@@ -98,6 +107,7 @@ def main():
     eff.update({"score_seconds": secs, "score_sec_per_user": secs / len(rows),
                 "score_peak_vram_gb": bench.peak_vram_gb(),
                 "score_prompt_tokens": bench.token_stats([len(e["ids"]) for e in ex])})
+    eff.update(mon.stop())
     eff_path.write_text(json.dumps(eff, indent=1))
     print(json.dumps({k: round(v, 4) for k, v in m.items() if isinstance(v, float) and "@" in k}, indent=1))
 

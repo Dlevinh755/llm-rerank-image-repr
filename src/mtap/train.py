@@ -76,6 +76,9 @@ def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda",
         perm = torch.randperm(n, generator=g).tolist()
         for bs in range(0, n, tcfg.batch_size):
             batch = [examples[i] for i in perm[bs: bs + tcfg.batch_size]]
+            # Same 16 samples, same gradient (sum of per-sample losses / B); sorting by length only
+            # reduces padding inside each micro-batch.
+            batch.sort(key=lambda e: -len(e["ids"]))
             B = len(batch)
             loss_sum = 0.0
             for ms in range(0, B, tcfg.micro_batch_size):
