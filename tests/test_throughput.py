@@ -113,3 +113,10 @@ def test_concurrency_recorded_from_queue_state(tmp_path, monkeypatch):
     mon.mark("train")
     st.write_text(json.dumps(["a@beauty"]))
     assert mon.stop()["concurrent_gpu_jobs"] == 2                     # max over the run, not the last value
+
+
+def test_vip5_is_last(monkeypatch):
+    q = load_queue()
+    jobs = q.build_plan(["baselines", "vip5"], _args())
+    v = next(j for j in jobs if "vip5" in j.name)
+    assert v.last and not any(j.last for j in jobs if j is not v)

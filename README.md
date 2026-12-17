@@ -23,8 +23,12 @@ tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggr
   (not registered, so not updated by the optimiser) and VBPR kept its "best" state with a shallow `state_dict().copy()`.
   Both are fixed in the rewrite, so old and new baseline numbers are expected to differ.
 * NAME: Table 5 says "MGCN [35]" (Yu et al., ACM MM 2023) but the old repo implemented **MMGCN** (Wei et al., 2019).
-  Use "MMGCN" in the paper unless MGCN is implemented.
-* **VIP5** (decided 2026-12-18: rerun): `src/llm_rerank/baselines/vip5/` (model vendored from the old repo, i.e. from the original
+  Code, tables and this README say "MMGCN" everywhere. **To do in the paper (by hand):** rename "MGCN [35]" to MMGCN and cite
+  Wei et al. 2019 instead of Yu et al. 2023.
+* Table 5 scope: Random, Popularity, LRURec, VBPR, MMGCN (all on `test_random49`), plus VIP5 if time allows.
+* **VIP5** (decided 2026-12-18: rerun; **optional**, last in the queue - `queue_runs.py` starts it only when nothing else is
+  waiting. If the GPU time runs out it is dropped from Table 5 and the paper says why: the old VIP5 numbers come from code with
+  the 5 bugs below and cannot be reused): `src/llm_rerank/baselines/vip5/` (model vendored from the old repo, i.e. from the original
   VIP5 code; adapters NOT vendored -> **full fine-tuning**), `scripts/check_vip5.py` (smoke checks, run first),
   `scripts/run_vip5.py`. Run it in its OWN virtualenv (`requirements-vip5.txt`): the vendored model targets old T5 internals and
   its compatibility with recent `transformers` is unverified.
@@ -39,7 +43,8 @@ tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggr
   trained on EVERY train interaction as a direct-task sample (1 positive + 49 negatives, resampled each epoch; same all-pairs
   recipe as VBPR/MMGCN), AdamW lr 1e-4, batch 32, early stopping on val Recall@10 (patience 2), ranking by length-normalised
   log-likelihood of `item_<id>` (full 50-way ranking), CLIP ViT-B/32 image features, 2 visual tokens per item.
-* SIGMA: **not in the old repo at all** - open decision (Open questions 4).
+* SIGMA: **dropped** (decided 2026-12-18). The old repo has no SIGMA code (its numbers cannot be reproduced) and the reported
+  values are below random (Beauty R@10 0.118 < 0.20, Sports 0.038). Say in the paper that it was removed and why.
 
 ## Using the whole server (GPU/CPU) - added 2026-12-18, NOT yet run
 Defaults (micro-batch 4, gradient checkpointing on, score batch 65,536 tokens, one run at a time) are conservative
@@ -140,8 +145,7 @@ Back up `outputs/` off the machine after every run; delete the Vast.ai instance 
    the rerun is bf16 LoRA on an H100, so absolute numbers can move. State this in the revised paper.
 3. Repo name: `llm-rerank-image-repr` (decided 2026-12-18). Remote: github.com/Dlevinh755/llm-rerank-image-repr (pushed 2026-12-18); visibility is the owner's choice (suggested: private until acceptance).
 4. Table 5 baselines: **decided to rerun them on the new candidates** (code written for Random, Popularity, LRURec, VBPR, MMGCN).
-   VIP5: **decided to rerun** (code written, see Baselines). Open: SIGMA - not in the old repo; needs the official code
-   (Mamba kernels) or must be dropped. Its old numbers are below random, so do not reuse them.
+   VIP5: rerun, optional, last in the queue (see Baselines). SIGMA: dropped (no code, old numbers below random).
 5. E2/E4 (defined 2026-12-18 from the code review; confirm they match what the reviewers asked):
    E2 (R3, prompt length) = 0.6B, main VD cut at a word boundary to `image_max_chars` = mean BLIP2 caption length in characters
    (computed by `make_configs.py` once `blip2_caption.json` exists; config `e2_beauty_0.6B_viu_random49_len-matched`, tag

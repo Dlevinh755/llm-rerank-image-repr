@@ -45,6 +45,7 @@ class Job:
     done: Optional[Path] = None          # <run_dir>/metrics.json
     log: Optional[Path] = None
     exclusive: bool = False              # GPU job that must be alone on the GPU (LLM runs, for clean efficiency)
+    last: bool = False                   # starts only when every other job is finished or blocked (VIP5: optional)
     proc: Optional[subprocess.Popen] = None
     t0: float = 0.0
 
@@ -93,7 +94,7 @@ def vip5_job(data, out_root, vip5_py, dataset) -> Job:
     clip = Path(data) / "features" / "clip_vitb32.npz"
     return Job(f"base-vip5@{dataset}", [vip5_py, "scripts/run_vip5.py", "--data", data, "--out-root", out_root], "gpu", 30.0,
                [clip], Path(out_root) / dataset / "base-vip5_s42_random49" / "metrics.json",
-               Path(out_root) / "logs" / f"{dataset}_base-vip5.log")
+               Path(out_root) / "logs" / f"{dataset}_base-vip5.log", last=True)
 
 
 def build_plan(plans, a) -> List[Job]:
@@ -230,6 +231,8 @@ def main():
                     log(f"skip {j.name} (metrics.json exists)"); continue
                 if not all(d.exists() for d in j.depends):
                     continue
+                if j.last and (running or any(not p.last and all(d.exists() for d in p.depends) for p in pending)):
+                    continue                         # VIP5 goes last: nothing else runnable may be waiting
                 if j.lane == "gpu" and time.time() - last_gpu < a.stagger and any(r.lane == "gpu" for r in running):
                     continue
                 if can_launch(j, running, a):
@@ -240,7 +243,8 @@ def main():
                     j.t0 = time.time(); pending.remove(j); launched = True
                     if j.lane == "gpu": last_gpu = time.time()
                     log(f"launched {j.name} (est {j.est_gb} GB) -> {j.log}")
-            if not running and pending and not launched:
+            if not running and pending and not launched and not any(
+                    j.last and all(d.exists() for d in j.depends) for j in pending):
                 blocked = [j.name for j in pending]
                 log(f"NOTHING can progress (missing dependencies?): {blocked}")
                 for n in blocked:
