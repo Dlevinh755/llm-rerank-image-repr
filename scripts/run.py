@@ -1,0 +1,106 @@
+"""One run = train (random49 only) + score + metrics + efficiency.
+Usage: python scripts/run.py --config configs/beauty_0.6B_text.yaml [--stage all|train|score] [--retrain]
+Candidate protocol comes from the config and is written to every output (bug C5)."""
+import argparse, json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import numpy as np
+from mtap import bench, candidates as C
+from mtap.config import load_config, dump_config
+from mtap.examples import build_examples
+from mtap.metrics import metrics_from_ranks
+from mtap.prompt import PromptCfg, label_token_ids
+from mtap.score import rank_of_target, score_examples
+from mtap.store import ItemStore
+from mtap.train import load_base, set_seed, train_lora
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def subset(rows, n, seed):
+    if n is None or n >= len(rows):
+        return rows
+    rng = np.random.default_rng(seed)
+    keep = sorted(rng.choice(len(rows), size=n, replace=False).tolist())
+    return [rows[i] for i in keep]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--stage", default="all", choices=["all", "train", "score"])
+    ap.add_argument("--retrain", action="store_true")
+    ap.add_argument("--out-root", default="outputs")
+    a = ap.parse_args()
+
+    cfg = load_config(a.config)
+    out = cfg.out_dir(a.out_root); out.mkdir(parents=True, exist_ok=True)
+    dump_config(cfg, out / "config.yaml")
+    env = bench.env_info(ROOT)
+    (out / "env.json").write_text(json.dumps(env, indent=1))
+    set_seed(cfg.seed)
+
+    data = Path(cfg.data_dir)
+    store = ItemStore.load(data, cfg.viu_version)
+    pcfg = PromptCfg(cfg.item_format, cfg.image_max_chars, cfg.max_history)
+    eff_path = out / "efficiency.json"
+    eff = json.loads(eff_path.read_text()) if eff_path.exists() else {}
+
+    model, tok = load_base(cfg.model_id)
+    label_ids = label_token_ids(tok)
+    max_len = cfg.train.max_seq_length
+
+    # ---- adapter: train (random49) or reuse (lrurec50 / stage=score) ----
+    adapter_dir = out / "adapter"
+    if cfg.candidates == "lrurec50":
+        src = Path(cfg.adapter_from) if cfg.adapter_from else \
+            cfg.out_dir(a.out_root).parent / f"{cfg.size}_{cfg.mode}_s{cfg.seed}_random49" / "adapter"
+        if not src.exists():
+            sys.exit(f"adapter not found: {src} (train the random49 run first)")
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, str(src))
+    elif adapter_dir.exists() and not a.retrain:
+        from peft import PeftModel
+        print("adapter exists, skipping training (use --retrain to redo)")
+        model = PeftModel.from_pretrained(model, str(adapter_dir))
+    else:
+        train_rows = subset(C.read_jsonl(data / "candidates" / "train_candidates.jsonl"), cfg.limit_users, cfg.seed)
+        ex = build_examples(train_rows, cfg.mode, store, tok, pcfg, max_len, label_ids)
+        eff["train_prompt_tokens"] = bench.token_stats([len(e["ids"]) for e in ex])
+        bench.reset_peak()
+        with bench.Timer() as t:
+            model, tstats = train_lora(model, tok, ex, cfg.train, cfg.seed)
+        eff.update({"train_seconds": t.elapsed, "train_peak_vram_gb": bench.peak_vram_gb(),
+                    "train_steps": tstats["steps"], "train_n": len(ex)})
+        model.save_pretrained(str(adapter_dir))
+        (out / "train_loss.json").write_text(json.dumps(tstats["losses"]))
+        eff_path.write_text(json.dumps(eff, indent=1))
+    if a.stage == "train":
+        return
+
+    # ---- score ----
+    rows = subset(C.read_jsonl(data / "candidates" / cfg.candidate_file()), cfg.limit_users, cfg.seed)
+    ex = build_examples(rows, cfg.mode, store, tok, pcfg, max_len, label_ids)
+    bench.reset_peak()
+    scores, secs = score_examples(model, tok, ex, label_ids, cfg.score.batch_tokens)
+    ranks = [rank_of_target(s, r["target_pos"]) for s, r in zip(scores, rows)]
+    with open(out / "rankings.jsonl", "w") as f:
+        for r, s, k in zip(rows, scores, ranks):
+            f.write(json.dumps({"user_id": r["user_id"], "candidates": r["candidates"],
+                                "scores": [round(float(x), 5) for x in s], "target": r["target"],
+                                "target_pos": r["target_pos"], "rank": k}) + "\n")
+    m = metrics_from_ranks(ranks)
+    m.update({"n_users": len(rows), "candidates": cfg.candidates, "mode": cfg.mode,
+              "size": cfg.size, "seed": cfg.seed, "dataset": cfg.dataset,
+              "target_in_candidates": float(np.mean([r["target_pos"] >= 0 for r in rows]))})
+    (out / "metrics.json").write_text(json.dumps(m, indent=1))
+    eff.update({"score_seconds": secs, "score_sec_per_user": secs / len(rows),
+                "score_peak_vram_gb": bench.peak_vram_gb(),
+                "score_prompt_tokens": bench.token_stats([len(e["ids"]) for e in ex])})
+    eff_path.write_text(json.dumps(eff, indent=1))
+    print(json.dumps({k: round(v, 4) for k, v in m.items() if isinstance(v, float) and "@" in k}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
