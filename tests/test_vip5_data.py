@@ -12,9 +12,16 @@ class StubTok:
         self.vocab = {EXTRA: 500}
 
     def tokenize(self, text):
+        """Like HF: special tokens (<extra_id_0>) are split out before word splitting, so "<extra_id_0>," gives
+        [<extra_id_0>, ","] (the comma is not a word start, as with SentencePiece after a special token)."""
         out = []
         for w in text.replace("\n", " ").split():
-            out.append(w if w == EXTRA else "\u2581" + w)
+            parts = w.split(EXTRA)
+            for i, p in enumerate(parts):
+                if i:
+                    out.append(EXTRA)
+                if p:
+                    out.append(p if (i and p == ",") else "\u2581" + p)
         return out
 
     def convert_tokens_to_ids(self, x):

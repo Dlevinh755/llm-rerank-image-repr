@@ -1,7 +1,7 @@
 # llm-rerank-image-repr
 
-Re-run of the experiments of ("Revisiting Image Representations for LLM-based Recommendation
-Re-ranking"). Text vs. BLIP2 caption (CAP) vs. VIU (VD) item representations for a LoRA-tuned
+Re-run of the experiments of "Revisiting Image Representations for LLM-based Recommendation
+Re-ranking". Text vs. BLIP2 caption (CAP) vs. VIU (VD) item representations for a LoRA-tuned
 Qwen3 re-ranker (0.6B / 1.7B / 4B), Amazon Beauty 2014 (+ Sports). One seed (42) per config.
 Ported from `seqreraking4rec` @ 47bf958 (read-only; nothing is pushed there).
 
@@ -9,6 +9,10 @@ Ported from `seqreraking4rec` @ 47bf958 (read-only; nothing is pushed there).
 * Done and run: data pipeline, fixed candidates, metrics, gates **G1, G2** (CPU).
 * Written but **not yet executed**: prompt/train/score/stats/bench, feature scripts, aggregate,
   LRURec candidate script. First execution is planned for the GPU session (G3-G6, pilot).
+* Code review fixes (2026-12-18): VIU parser no longer rejects many-"Unknown" outputs; G3 fails on missing features and prints
+  the main VD from the length rule; queue backup + live progress log; LLM runs exclusive on the GPU (`concurrent_gpu_jobs`);
+  E2/E4 configs; G6 smoke trains on 1,000 users; one shared LRURec model; Table 5 = Random, Popularity, LRURec, VBPR, MMGCN
+  (+ VIP5 optional), SIGMA dropped. CPU unit tests pass (`pytest`); nothing has run on a GPU.
 
 ## Baselines (Table 5) - rerun on the SAME fixed candidates (decision 2026-12-18)
 All baselines are scored on `test_random49.jsonl` and write the same `rankings.jsonl`, so CIs and paired
