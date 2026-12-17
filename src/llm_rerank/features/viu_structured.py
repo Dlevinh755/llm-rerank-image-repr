@@ -12,7 +12,7 @@ import re
 from typing import Dict, List, Optional
 
 from .viu_clean import (CANON_KEYS, _clean_value, _contains_banned_meta, _dedup_preserve_order,
-                        _normalize_key, _too_repetitive)
+                        _normalize_key)
 
 STRUCTURED_PROMPT = """You are extracting a structured visual description of a product from its e-commerce image, to help a recommender distinguish similar products.
 
@@ -36,6 +36,11 @@ Rules:
 """
 
 MAX_CLAIMS_FULL = 5
+MAX_VALUE_REPEAT = 6
+# Words that legitimately recur in a well-formed answer: the field names themselves and "Unknown".
+# They are not counted by the repetition check, otherwise a blurry image (7+ "Unknown") would be rejected.
+FIELD_WORDS = {"unknown", "product", "name", "category", "type", "form", "brand", "packaging", "primary",
+               "secondary", "color", "container", "closure", "size", "volume", "pack", "claims", "on-pack"}
 LABELS = {  # short labels used in the flattened line
     "Product name": "Name", "Category": "Category", "Type/form": "Type", "Brand": "Brand",
     CANON_KEYS[4]: "Pack", "Size/volume": "Size", "On-pack claims": "Claims",
@@ -47,12 +52,14 @@ def parse_structured(raw: str) -> Optional[Dict[str, object]]:
     (fewer than 6 of 7 fields, meta commentary, degenerate repetition). Values 'Unknown' are kept."""
     if not isinstance(raw, str) or not raw.strip():
         return None
-    if _contains_banned_meta(raw) or _too_repetitive(raw, max_repeat=6):
+    if _contains_banned_meta(raw):
+        return None
+    key_re = re.compile(r"^\s*[-•*]?\s*([^:]{2,120}?)\s*:\s*(.*)$")
+    bullet_re = re.compile(r"^\s*[-•*]\s+(.*)$")
+    if _values_too_repetitive(raw, key_re):
         return None
     out: Dict[str, object] = {}
     cur = None
-    key_re = re.compile(r"^\s*[-•*]?\s*([^:]{2,120}?)\s*:\s*(.*)$")
-    bullet_re = re.compile(r"^\s*[-•*]\s+(.*)$")
     for ln in (l for l in raw.splitlines() if l.strip()):
         m = key_re.match(ln)
         k = _normalize_key(m.group(1)) if m else None
@@ -76,6 +83,22 @@ def parse_structured(raw: str) -> Optional[Dict[str, object]]:
     return out
 
 
+def _values_too_repetitive(raw: str, key_re, max_repeat: int = MAX_VALUE_REPEAT) -> bool:
+    """Degenerate-repetition check on the VALUES only (key text of recognised field lines is removed),
+    ignoring 'Unknown' and field-name words. A word occurring more than max_repeat times -> degenerate."""
+    freq: Dict[str, int] = {}
+    for ln in raw.splitlines():
+        m = key_re.match(ln)
+        text = m.group(2) if (m and _normalize_key(m.group(1))) else ln
+        for tok in re.findall(r"[A-Za-z0-9\+\-]{3,}", text.lower()):
+            if tok in FIELD_WORDS:
+                continue
+            freq[tok] = freq.get(tok, 0) + 1
+            if freq[tok] > max_repeat:
+                return True
+    return False
+
+
 def render_bullets(d: Dict[str, object]) -> str:
     """Canonical multi-line form (input format of reduce_viu_for_reranker)."""
     lines = []
@@ -89,12 +112,15 @@ def render_bullets(d: Dict[str, object]) -> str:
 
 
 def flatten(d: Dict[str, object]) -> str:
-    """One line: 'Name: X; Category: Y; ...; Claims: a, b'. Unknown/empty fields are dropped."""
+    """One line: 'Name: X; Category: Y; ...; Claims: a, b'. Unknown/empty fields (and Unknown packaging
+    sub-values) are dropped."""
     parts: List[str] = []
     for k in CANON_KEYS:
         v = d.get(k)
         if k == "On-pack claims":
             v = ", ".join(v) if v else ""
+        elif k == CANON_KEYS[4] and v:          # packaging: drop Unknown sub-values ("Unknown, Unknown, bottle, cap")
+            v = ", ".join(p.strip() for p in str(v).split(",") if p.strip() and p.strip().lower() != "unknown")
         if not v or str(v).strip().lower() == "unknown":
             continue
         parts.append(f"{LABELS[k]}: {v}")

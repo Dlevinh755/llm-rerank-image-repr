@@ -43,3 +43,34 @@ def test_rejects_garbage_and_meta():
 def test_prompt_mentions_every_canonical_field():
     for k in CANON_KEYS:
         assert k in STRUCTURED_PROMPT
+
+
+BLURRY = """- Product name: Unknown
+- Category: Skin care
+- Type/form: cream
+- Brand: Unknown
+- Packaging (primary color, secondary color, container type, closure type): Unknown, Unknown, Unknown, Unknown
+- Size/volume: Unknown
+- On-pack claims:
+  - Unknown
+"""
+
+
+def test_many_unknowns_still_parse():
+    assert BLURRY.count("Unknown") == 8
+    d = parse_structured(BLURRY)
+    assert d is not None and d["Category"] == "Skin care" and d["On-pack claims"] == []
+    assert flatten(d) == "Category: Skin care; Type: cream"
+    nine = BLURRY.replace("- Category: Skin care", "- Category: Unknown")
+    assert nine.count("Unknown") == 9 and parse_structured(nine) is not None
+    partial = BLURRY.replace("Unknown, Unknown, Unknown, Unknown", "white, Unknown, tube, Unknown")
+    assert "Pack: white, tube" in flatten(parse_structured(partial))
+    seven = BLURRY.replace("- Size/volume: Unknown", "- Size/volume: 50 ml")
+    assert seven.count("Unknown") == 7 and parse_structured(seven) is not None
+
+
+def test_repeated_phrase_still_rejected():
+    rep = GOOD.replace("  - Moroccan Argan Oil\n", "".join("  - Moroccan Argan Oil\n" for _ in range(7)))
+    assert parse_structured(rep) is None
+    loop = GOOD.replace("Suave Moroccan Infusion", " ".join(["silky shine"] * 7))
+    assert parse_structured(loop) is None
