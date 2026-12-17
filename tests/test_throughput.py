@@ -119,7 +119,7 @@ def test_optional_tiers_mgcn_then_vip5(tmp_path):
     q = load_queue()
     jobs = q.build_plan(["baselines", "mgcn", "vip5"], _args(mgcn_deadline="2026-12-21T23:59:59+07:00"))
     tiers = {j.name.split("@")[0]: j.tier for j in jobs}
-    assert tiers["base-mgcn"] == 1 and tiers["base-vip5"] == 2 and tiers["base-mmgcn"] == 0
+    assert tiers["base-mgcn"] == 1 and tiers["base-vip5"] == 4 and tiers["base-mmgcn"] == 0
     mg = next(j for j in jobs if j.name.startswith("base-mgcn"))
     vp = next(j for j in jobs if j.name.startswith("base-vip5"))
     core = next(j for j in jobs if j.name.startswith("base-random"))          # no deps -> runnable
@@ -141,3 +141,28 @@ def test_mgcn_deadline():
     import pytest
     with pytest.raises(ValueError):
         q.parse_deadline("2026-12-21T23:59:59")                               # offset required
+
+
+def test_r3_plans_optional_ordered_and_estimated(tmp_path):
+    q = load_queue()
+    default = q.build_plan(["e1", "e2", "e3", "e4", "e5", "sports", "baselines"], _args())
+    assert not any("fields@" in j.name and ("text-fields" in j.name or "caption-fields" in j.name) for j in default)
+    assert not any(j.tier in (2, 3) for j in default)                          # r3 never in a default plan
+    r3 = q.build_plan(["r3x1", "r3x2"], _args())
+    x1 = [j for j in r3 if j.tier == 2]; x2 = [j for j in r3 if j.tier == 3]
+    assert {j.name.split("@")[0] for j in x1} == {"0.6B_text_s42_random49_text-fields", "0.6B_caption_s42_random49_caption-fields"}
+    assert x2 and all(j.name.startswith("4B_viu") and j.exclusive for j in x2)
+    assert q.TIER["mgcn"] < q.TIER["r3x1"] < q.TIER["r3x2"] < q.TIER["vip5"]
+    # GPU-hour estimate from a pilot file: 3773 train examples at 10/s + test users at 20/s
+    tune = tmp_path / "tuning"; tune.mkdir()
+    (tune / "0.6B.json").write_text(json.dumps({
+        "recommended": {"micro_batch_size": 8, "gradient_checkpointing": False, "score_batch_tokens": 65536, "est_vram_gb": 20},
+        "train_probes": [{"ok": True, "micro_batch_size": 8, "gradient_checkpointing": False, "samples_per_s": 10.0}],
+        "score_probes": [{"ok": True, "score_batch_tokens": 65536, "users_per_s": 20.0}]}))
+    from llm_rerank.config import load_config
+    cfg = load_config(ROOT / "configs" / "opt_e4_beauty_0.6B_text_random49_fields.yaml")
+    cfg.data_dir = str(ROOT / cfg.data_dir)
+    h = q.estimate_hours(cfg, str(tmp_path))
+    if (ROOT / cfg.data_dir / "candidates" / "train_candidates.jsonl").exists():
+        assert abs(h - (3773 / 10 + 3773 / 20) / 3600) < 1e-6
+    assert q.estimate_hours(load_config(ROOT / "configs" / "opt_e3_beauty_4B_viu_random49_sentence_v1.yaml"), str(tmp_path)) is None

@@ -3,7 +3,7 @@ Why: a small model does not saturate an H100, and baselines/CPU work can overlap
 Safety: seeds are fixed per process; concurrency does not change what a run computes (bf16 kernels may differ
 in the last bits). Checkpointing: run.py skips training when the adapter exists, finished runs have metrics.json.
 
-Plans (combine freely):  e1  e2  e3  e4  e5  sports  baselines  mgcn  vip5
+Plans (combine freely):  e1  e2  e3  e4  e5  sports  baselines  mgcn  vip5   + optional r3x1  r3x2
   python scripts/queue_runs.py --plan e1 --workers 2 --dry-run
   python scripts/queue_runs.py --plan e1 e5 baselines --workers 3 --cpu-workers 2
 VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); without it conservative guesses are used
@@ -11,6 +11,9 @@ VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); wit
     est <= min(total - sum(est of running jobs), total - used_now) - safety,
 or when no GPU job is running (so an over-estimated job can never block the queue forever).
 E5 (lrurec50) jobs wait until the matching random49 adapter exists.
+Optional R3 runs (configs opt_*, never in a default plan): r3x1 (0.6B text/caption with the "fields" format, ~1 h) and
+r3x2 (4B E2 + E3 variants, ~3-4 h). Tiers: core jobs -> MGCN -> r3x1 -> r3x2 -> VIP5 (always last). The GPU-hour
+estimate of each optional plan (from outputs/tuning/<size>.json of pilot_tune.py) is printed before the queue starts.
 Optional baselines run in tiers after everything else: MGCN (tier 1, part of plan "baselines"; also plan "mgcn" alone)
 once no core job is running or runnable (so never next to an LLM run), then VIP5
 (tier 2). MGCN has a deadline (--mgcn-deadline, default 2026-12-21 23:59 Vietnam time): not started after it, and
@@ -50,7 +53,7 @@ class Job:
     done: Optional[Path] = None          # <run_dir>/metrics.json
     log: Optional[Path] = None
     exclusive: bool = False              # GPU job that must be alone on the GPU (LLM runs, for clean efficiency)
-    tier: int = 0                        # optional jobs: 1 = MGCN, 2 = VIP5; a tier starts only when no lower tier can run
+    tier: int = 0                        # 1 MGCN, 2 r3x1, 3 r3x2, 4 VIP5; a tier starts only when no lower tier can run
     deadline: Optional[datetime] = None  # optional job not started after it, killed if still running at it
     proc: Optional[subprocess.Popen] = None
     t0: float = 0.0
@@ -63,7 +66,51 @@ def est_vram(size: str, out_root: str) -> float:
     return DEFAULT_EST[size]
 
 
-def llm_jobs(patterns, out_root, py, exclusive=True) -> List[Job]:
+TIER = {"mgcn": 1, "r3x1": 2, "r3x2": 3, "vip5": 4}
+R3_GLOBS = {"r3x1": ["opt_e4_*.yaml"], "r3x2": ["opt_e2_*.yaml", "opt_e3_*.yaml"]}
+
+
+def _count_lines(path: Path) -> Optional[int]:
+    try:
+        with open(path) as f:
+            return sum(1 for _ in f)
+    except OSError:
+        return None
+
+
+def estimate_hours(cfg, out_root) -> Optional[float]:
+    """GPU hours of one LLM run from the pilot (pilot_tune.py) throughput: train examples / samples-per-s at the
+    recommended micro-batch + scored users / users-per-s. Probes used the LONGEST prompts, so this is pessimistic.
+    None when no pilot file or no candidate files."""
+    p = tuning_path(cfg.size, out_root)
+    if not p.exists():
+        return None
+    t = json.loads(p.read_text()); rec = t["recommended"]
+    tr = next((r for r in t["train_probes"] if r.get("ok") and r["micro_batch_size"] == rec["micro_batch_size"]
+               and r["gradient_checkpointing"] == rec["gradient_checkpointing"]), None)
+    sc = next((r for r in t["score_probes"] if r.get("ok") and r["score_batch_tokens"] == rec["score_batch_tokens"]), None)
+    d = Path(cfg.data_dir) / "candidates"
+    n_tr, n_sc = _count_lines(d / "train_candidates.jsonl"), _count_lines(d / cfg.candidate_file())
+    if tr is None or sc is None or n_tr is None or n_sc is None:
+        return None
+    train = 0 if cfg.candidates == "lrurec50" else n_tr / tr["samples_per_s"]
+    return (train + n_sc / sc["users_per_s"]) / 3600
+
+
+def plan_estimate(plan, out_root) -> str:
+    cfgs = [load_config(f) for g in R3_GLOBS[plan] for f in sorted((ROOT / "configs").glob(g))]
+    if not cfgs:
+        return f"{plan}: no configs (run make_configs.py)"
+    hs = [estimate_hours(c, out_root) for c in cfgs]
+    known = [h for h in hs if h is not None]
+    txt = (f"{plan}: {len(cfgs)} runs, estimated {sum(known):.1f} GPU h" if known
+           else f"{plan}: {len(cfgs)} runs, no estimate yet")
+    if len(known) < len(hs):
+        txt += f" (+{len(hs) - len(known)} run(s) without a pilot estimate: run pilot_tune.py for their size)"
+    return txt
+
+
+def llm_jobs(patterns, out_root, py, exclusive=True, tier=0) -> List[Job]:
     cfgs = []
     for pat in patterns:
         for f in sorted((ROOT / "configs").glob(pat)):
@@ -81,7 +128,7 @@ def llm_jobs(patterns, out_root, py, exclusive=True) -> List[Job]:
             dep = [src / "adapter_config.json"]
         jobs.append(Job(c.run_name + f"@{c.dataset}", [py, "scripts/run.py", "--config", str(f), "--out-root", out_root],
                         "gpu", est_vram(c.size, out_root), dep, out / "metrics.json", Path(out_root) / "logs" / f"{c.dataset}_{c.run_name}.log",
-                        exclusive=exclusive))
+                        exclusive=exclusive, tier=tier))
     return jobs
 
 
@@ -102,7 +149,7 @@ def mgcn_job(data, out_root, py, dataset, deadline) -> Job:
     return Job(f"base-mgcn@{dataset}", [py, "scripts/run_baseline.py", "--method", "mgcn", "--data", data, "--out-root", out_root],
                "gpu", 6.0, [clip, Path(data) / "features" / "text_minilm.npz"],
                Path(out_root) / dataset / "base-mgcn_s42_random49" / "metrics.json",
-               Path(out_root) / "logs" / f"{dataset}_base-mgcn.log", tier=1, deadline=deadline)
+               Path(out_root) / "logs" / f"{dataset}_base-mgcn.log", tier=TIER["mgcn"], deadline=deadline)
 
 
 def parse_deadline(s: str) -> Optional[datetime]:
@@ -118,7 +165,7 @@ def vip5_job(data, out_root, vip5_py, dataset) -> Job:
     clip = Path(data) / "features" / "clip_vitb32.npz"
     return Job(f"base-vip5@{dataset}", [vip5_py, "scripts/run_vip5.py", "--data", data, "--out-root", out_root], "gpu", 30.0,
                [clip], Path(out_root) / dataset / "base-vip5_s42_random49" / "metrics.json",
-               Path(out_root) / "logs" / f"{dataset}_base-vip5.log", tier=2)
+               Path(out_root) / "logs" / f"{dataset}_base-vip5.log", tier=TIER["vip5"])
 
 
 def build_plan(plans, a) -> List[Job]:
@@ -133,6 +180,8 @@ def build_plan(plans, a) -> List[Job]:
     if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py, ex)
     if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
     if "baselines" in plans or "mgcn" in plans: jobs.append(mgcn_job(a.data, a.out_root, py, "beauty", parse_deadline(getattr(a, "mgcn_deadline", "none"))))
+    for r3 in ("r3x1", "r3x2"):                   # optional, only when asked for explicitly
+        if r3 in plans: jobs += llm_jobs(R3_GLOBS[r3], a.out_root, py, ex, TIER[r3])
     if "vip5" in plans: jobs.append(vip5_job(a.data, a.out_root, a.vip5_python, "beauty"))
     seen, uniq = set(), []
     for j in jobs:                                   # drop duplicates if plans overlap (keep first occurrence)
@@ -221,7 +270,7 @@ def can_launch(job: Job, running: List[Job], a) -> bool:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e2", "e3", "e4", "e5", "sports", "baselines", "mgcn", "vip5"])
+    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e2", "e3", "e4", "e5", "sports", "baselines", "mgcn", "vip5", "r3x1", "r3x2"])
     ap.add_argument("--workers", type=int, default=2, help="max concurrent GPU jobs")
     ap.add_argument("--cpu-workers", type=int, default=2)
     ap.add_argument("--safety-gb", type=float, default=4.0)
@@ -241,6 +290,9 @@ def main():
                     help='shell command run after each job, {run_dir} is replaced, e.g. "rclone copy {run_dir} r:bk/{run_dir}"')
     a = ap.parse_args()
     jobs = build_plan(a.plan, a)
+    for r3 in ("r3x1", "r3x2"):
+        if r3 in a.plan:
+            print("ESTIMATE", plan_estimate(r3, a.out_root))
     if a.dry_run:
         for j in jobs:
             state = "DONE" if (j.done and j.done.exists() and not a.force) else "todo"
