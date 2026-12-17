@@ -16,6 +16,7 @@ def main():
     ap.add_argument("--data", required=True)
     ap.add_argument("--images", action="store_true")
     ap.add_argument("--caption", action="store_true")
+    ap.add_argument("--clip", action="store_true", help="CLIP ViT-B/32 embeddings for the VBPR/MMGCN baselines")
     ap.add_argument("--viu", default=None, help="VIU prompt name (see features/viu.py PROMPTS)")
     ap.add_argument("--batch-size", type=int, default=None)
     a = ap.parse_args()
@@ -42,6 +43,10 @@ def main():
     if a.caption:
         from mtap.features.blip2_caption import generate_captions
         generate_captions(paths(), fdir / "blip2_caption.json", batch_size=a.batch_size or 32)
+    if a.clip:
+        from mtap.features.clip_embed import build_clip
+        paths()                                            # aborts if any image is missing
+        build_clip(items, img_dir, fdir / "clip_vitb32.npz")
     if a.viu:
         from mtap.features.viu import generate_viu
         validator = None

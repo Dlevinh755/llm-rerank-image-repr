@@ -123,3 +123,16 @@ class LRURecRetriever:
             for i, u in enumerate(b):
                 out[u] = self._topk(sc[i], seqs[u])
         return out
+
+    def score_candidates(self, seqs: Dict[int, List[int]], cands: Dict[int, List[int]]):
+        """Baseline use: LRURec logits of the given candidate items (uid -> np.ndarray), from
+        the last position of the user's history (train+val)."""
+        import numpy as np
+        out = {}
+        users = sorted(seqs)
+        for st in range(0, len(users), self.batch_size):
+            b = users[st: st + self.batch_size]
+            sc = self._scores([seqs[u] for u in b]).float().cpu().numpy()
+            for i, u in enumerate(b):
+                out[u] = sc[i, np.asarray(cands[u])]
+        return out

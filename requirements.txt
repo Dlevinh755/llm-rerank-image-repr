@@ -11,3 +11,4 @@ pyyaml
 pillow
 tqdm
 pytest
+open_clip_torch   # CLIP ViT-B/32 for the VBPR/MMGCN baselines
