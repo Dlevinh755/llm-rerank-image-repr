@@ -1,0 +1,8 @@
+{
+  "users": 3773,
+  "items": 2142,
+  "interactions": 44750,
+  "avg_seq_len": 11.860588391200636,
+  "sparsity": 0.9944628438883284,
+  "items_without_image_url": 0
+}
