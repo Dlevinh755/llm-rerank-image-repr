@@ -78,7 +78,7 @@ def main():
                 "n_params": minfo["n_params"]})
     (out / "efficiency.json").write_text(json.dumps(eff, indent=1))
     (out / "train_log.json").write_text(json.dumps(info["log"]))
-    (out / "env.json").write_text(json.dumps(bench.env_info(ROOT), indent=1))
+    (out / "env.json").write_text(json.dumps(bench.env_info(ROOT, [a.backbone]), indent=1))
     (out / "args.json").write_text(json.dumps(vars(a), indent=1))
     print(json.dumps({k: round(v, 4) for k, v in m.items() if isinstance(v, float) and "@" in k}, indent=1))
 

@@ -50,8 +50,23 @@ def token_stats(lengths: List[int]) -> Dict[str, float]:
             "max": int(a.max()), "min": int(a.min()), "n": int(len(a))}
 
 
-def env_info(repo_root: Path = None) -> dict:
+def hf_revision(model_id: str):
+    """Commit hash of the locally cached Hub snapshot of model_id (offline, from the cache refs), or None.
+    Recorded so a rerun can pin the exact weights: from_pretrained(model_id, revision=<hash>)."""
+    import os
+    cache = os.environ.get("HF_HUB_CACHE") or os.path.join(
+        os.environ.get("HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface")), "hub")
+    ref = Path(cache) / ("models--" + model_id.replace("/", "--")) / "refs" / "main"
+    try:
+        return ref.read_text().strip()
+    except OSError:
+        return None
+
+
+def env_info(repo_root: Path = None, model_ids=()) -> dict:
     info = {"python": platform.python_version(), "platform": platform.platform()}
+    if model_ids:
+        info["hf_models"] = {m: hf_revision(m) for m in model_ids}
     try:
         import torch
         info["torch"] = torch.__version__
@@ -59,7 +74,7 @@ def env_info(repo_root: Path = None) -> dict:
         info["gpu"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
     except Exception:
         pass
-    for mod in ("transformers", "peft", "trl", "numpy", "pandas", "scipy"):
+    for mod in ("transformers", "peft", "trl", "numpy", "pandas", "scipy", "huggingface_hub"):
         try:
             info[mod] = __import__(mod).__version__
         except Exception:

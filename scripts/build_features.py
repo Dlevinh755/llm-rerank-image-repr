@@ -25,6 +25,12 @@ def main():
     img_dir, fdir = d / "images", d / "features"
     fdir.mkdir(exist_ok=True)
 
+    def record_env(name, model_id):
+        """features/env_<name>.json: library versions + exact Hub revision of the model that produced the feature."""
+        from llm_rerank import bench
+        root = Path(__file__).resolve().parents[1]
+        (fdir / f"env_{name}.json").write_text(json.dumps(bench.env_info(root, [model_id]), indent=1))
+
     def paths():
         ok = {}
         for it in items.values():
@@ -43,6 +49,8 @@ def main():
     if a.caption:
         from llm_rerank.features.blip2_caption import generate_captions
         generate_captions(paths(), fdir / "blip2_caption.json", batch_size=a.batch_size or 32)
+        from llm_rerank.features.blip2_caption import MODEL as CAP_MODEL
+        record_env("blip2_caption", CAP_MODEL)
     if a.clip:
         from llm_rerank.features.clip_embed import build_clip
         paths()                                            # aborts if any image is missing
@@ -56,6 +64,8 @@ def main():
             validator = lambda t: parse_structured(t) is not None
             out = fdir / "viu_structured_raw.json"
         generate_viu(paths(), out, a.viu, batch_size=a.batch_size or 8, validator=validator)
+        from llm_rerank.features.viu import MODEL as VIU_MODEL
+        record_env(f"viu_{a.viu}", VIU_MODEL)
 
 
 if __name__ == "__main__":

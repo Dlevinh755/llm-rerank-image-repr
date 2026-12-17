@@ -45,7 +45,7 @@ def main():
     if tuned:
         (out / "tuned.json").write_text(json.dumps(tuned, indent=1)); print("tuned:", tuned)
     mon = GpuMonitor(out / "gpu_util.csv").start()
-    env = bench.env_info(ROOT)
+    env = bench.env_info(ROOT, [cfg.model_id])
     (out / "env.json").write_text(json.dumps(env, indent=1))
     set_seed(cfg.seed)
 
