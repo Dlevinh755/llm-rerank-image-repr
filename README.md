@@ -22,8 +22,22 @@ tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggr
   Both are fixed in the rewrite, so old and new baseline numbers are expected to differ.
 * NAME: Table 5 says "MGCN [35]" (Yu et al., ACM MM 2023) but the old repo implemented **MMGCN** (Wei et al., 2019).
   Use "MMGCN" in the paper unless MGCN is implemented.
-* VIP5: not ported (old repo: ~2,600 lines + adapter package, T5 backbone). SIGMA: **not in the old repo at all**.
-  Both are open decisions (see Open questions 4).
+* **VIP5** (decided 2026-12-18: rerun): `src/mtap/baselines/vip5/` (model vendored from the old repo, i.e. from the original
+  VIP5 code; adapters NOT vendored -> **full fine-tuning**), `scripts/check_vip5.py` (smoke checks, run first),
+  `scripts/run_vip5.py`. Run it in its OWN virtualenv (`requirements-vip5.txt`): the vendored model targets old T5 internals and
+  its compatibility with recent `transformers` is unverified.
+  Bugs found in the OLD VIP5 code (read, not run), all fixed in the rewrite, so old and new VIP5 numbers are NOT comparable:
+  1. only `shared` + `decoder` got pretrained T5 weights; the encoder stayed random and (adapters on) frozen;
+  2. visual features were repeated `n_vis` times and then expanded again by `VisualEmbedding`, shifting later candidates'
+     features onto earlier placeholders;
+  3. `max_text_length=128` while a 50-candidate prompt needs ~450 tokens -> the prompt was silently truncated;
+  4. ranking by beam search (<=20 returned sequences, the rest given "worst" score) -> no full ranking, R@20 meaningless;
+  5. only adapter parameters were trained; the visual projector / whole-word / category embeddings stayed random and frozen.
+  New design choices (the paper states none; each is a deviation to disclose): T5-base backbone (old repo: t5-small),
+  trained on EVERY train interaction as a direct-task sample (1 positive + 49 negatives, resampled each epoch; same all-pairs
+  recipe as VBPR/MMGCN), AdamW lr 1e-4, batch 32, early stopping on val Recall@10 (patience 2), ranking by length-normalised
+  log-likelihood of `item_<id>` (full 50-way ranking), CLIP ViT-B/32 image features, 2 visual tokens per item.
+* SIGMA: **not in the old repo at all** - open decision (Open questions 4).
 
 ## Layout
 ```
@@ -72,6 +86,7 @@ python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ cap
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py
+# VIP5 (separate venv with requirements-vip5.txt): python scripts/check_vip5.py && python scripts/run_vip5.py
 # pilot (M3): 0.6B and 50 steps of 4B -> measure s/step, VRAM, re-estimate hours
 # E1: for each size in 0.6B 1.7B 4B, each mode: python scripts/run.py --config configs/beauty_<size>_<mode>_random49.yaml
 # E5: python scripts/run.py --config configs/beauty_1.7B_<mode>_lrurec50.yaml
@@ -94,9 +109,8 @@ Back up `outputs/` off the machine after every run; delete the Vast.ai instance 
    the rerun is bf16 LoRA on an H100, so absolute numbers can move. State this in the revised paper.
 3. Repo name: `llm-rerank-image-repr` (decided 2026-12-18). Remote: github.com/Dlevinh755/llm-rerank-image-repr (pushed 2026-12-18); visibility is the owner's choice (suggested: private until acceptance).
 4. Table 5 baselines: **decided to rerun them on the new candidates** (code written for Random, Popularity, LRURec, VBPR, MMGCN).
-   Open: (a) VIP5 - port/run the old implementation on the new candidates (users/items must be aligned through asin and
-   the interaction sequence, because the old dense ids came from `set()` order) or drop it; (b) SIGMA - not in the old repo;
-   needs the official code (Mamba kernels) or must be dropped. Its old numbers are below random, so do not reuse them.
+   VIP5: **decided to rerun** (code written, see Baselines). Open: SIGMA - not in the old repo; needs the official code
+   (Mamba kernels) or must be dropped. Its old numbers are below random, so do not reuse them.
 5. E2/E3/E4 definitions beyond the one-line spec: only hooks exist (`image_max_chars`, `item_format`); no ablation configs.
 6. Sports: paper Table 1 gives 6,077 items / 10,217 users / 98,210 interactions (6-core, same filters assumed); a G1-style
    check is in `tests/test_candidates.py` (skipped until Sports is built). Raw files: `scripts/download_raw.py --dataset sports`.
