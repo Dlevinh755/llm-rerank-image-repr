@@ -1,0 +1,8 @@
+# Separate virtualenv for VIP5 only (its vendored modeling targets old T5 internals).
+# Versions NOT verified: run scripts/check_vip5.py; if it fails import/forward, try another transformers in this range.
+torch>=2.1
+transformers>=4.37,<4.46
+sentencepiece
+protobuf
+numpy
+pandas
