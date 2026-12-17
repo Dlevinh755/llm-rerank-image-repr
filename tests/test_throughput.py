@@ -72,3 +72,19 @@ def test_can_launch_rules(monkeypatch):
     assert not q.can_launch(small, running, _args())                                # blind -> stay sequential
     cpu = q.Job("c", [], "cpu", 0.0)
     assert q.can_launch(cpu, running, _args())
+
+
+def test_backup_runs_after_failed_job_and_errors_do_not_raise(tmp_path):
+    q = load_queue()
+    log = q.Progress(tmp_path / "logs" / "queue_progress.log")
+    run = tmp_path / "outputs" / "beauty" / "0.6B_text_s42_random49"
+    run.mkdir(parents=True)
+    job = q.Job("j", [], "gpu", 1.0, done=run / "metrics.json")            # metrics.json absent = failed job
+    dest = tmp_path / "bk"
+    ok = f'python -c "import shutil,sys; shutil.copytree(sys.argv[1], sys.argv[2])" {{run_dir}} {dest.as_posix()}'
+    assert q.backup_command(ok, job).endswith(dest.as_posix()) and run.as_posix() in q.backup_command(ok, job)
+    assert q.run_backup(ok, job, log) == 0 and dest.exists()
+    assert q.run_backup('python -c "import sys; sys.exit(3)"', job, log) == 3   # logged, not raised
+    text = (tmp_path / "logs" / "queue_progress.log").read_text()
+    assert "BACKUP FAILED j rc=3" in text and "backup j rc=0" in text
+    assert q.run_backup(None, job, log) is None

@@ -10,9 +10,12 @@ VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); wit
 (0.6B 24 GB, 1.7B 40 GB, 4B 70 GB) so at most one big job runs at a time. A job is launched when
     est <= min(total - sum(est of running jobs), total - used_now) - safety,
 or when no GPU job is running (so an over-estimated job can never block the queue forever).
-E5 (lrurec50) jobs wait until the matching random49 adapter exists. Jobs whose dependency can never appear
+E5 (lrurec50) jobs wait until the matching random49 adapter exists.
+Backup: --backup-cmd "rclone copy {run_dir} remote:llm-rerank/{run_dir}" runs after EVERY finished job (also failed
+ones); a failing backup is logged and never stops the queue. Progress (launch / finish / rc / minutes / backup rc) is
+appended live to outputs/logs/queue_progress.log. Jobs whose dependency can never appear
 (e.g. its training job failed) are reported and skipped when nothing else can progress."""
-import argparse, json, os, subprocess, sys, time
+import argparse, json, os, shlex, subprocess, sys, time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
@@ -35,7 +38,7 @@ class Job:
     lane: str = "gpu"                    # gpu | cpu
     est_gb: float = 0.0
     depends: List[Path] = field(default_factory=list)
-    done: Optional[Path] = None
+    done: Optional[Path] = None          # <run_dir>/metrics.json
     log: Optional[Path] = None
     proc: Optional[subprocess.Popen] = None
     t0: float = 0.0
@@ -103,6 +106,46 @@ def build_plan(plans, a) -> List[Job]:
     return uniq
 
 
+def run_dir(job: Job) -> Optional[Path]:
+    return job.done.parent if job.done else None
+
+
+def backup_command(template: Optional[str], job: Job) -> Optional[str]:
+    if not template or run_dir(job) is None:
+        return None
+    return template.replace("{run_dir}", shlex.quote(run_dir(job).as_posix()))
+
+
+class Progress:
+    """Append-only, flushed after every line, so the log survives a crash or a killed instance."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+    def __call__(self, msg: str):
+        line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
+        print(line, flush=True)
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+def run_backup(template: Optional[str], job: Job, log: Progress, timeout: float = 3600) -> Optional[int]:
+    cmd = backup_command(template, job)
+    if cmd is None:
+        return None
+    try:
+        r = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        rc = r.returncode
+        if rc != 0:
+            log(f"BACKUP FAILED {job.name} rc={rc}: {(r.stderr or r.stdout).strip()[-300:]}")
+    except Exception as e:                       # timeout, missing binary...: log and carry on
+        rc = -1
+        log(f"BACKUP FAILED {job.name}: {e!r}")
+    log(f"backup {job.name} rc={rc}")
+    return rc
+
+
 def can_launch(job: Job, running: List[Job], a) -> bool:
     gpu_run = [r for r in running if r.lane == "gpu"]
     if job.lane == "cpu":
@@ -133,14 +176,20 @@ def main():
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--force", action="store_true", help="rerun jobs that already have metrics.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--backup-cmd", default=None,
+                    help='shell command run after each job, {run_dir} is replaced, e.g. "rclone copy {run_dir} r:bk/{run_dir}"')
     a = ap.parse_args()
     jobs = build_plan(a.plan, a)
     if a.dry_run:
         for j in jobs:
             state = "DONE" if (j.done and j.done.exists() and not a.force) else "todo"
             print(f"[{state}] {j.lane:3} est {j.est_gb:5.1f} GB  {j.name}  deps={[str(d) for d in j.depends]}")
+            if a.backup_cmd:
+                print(f"        backup after: {backup_command(a.backup_cmd, j)}")
         return
     (Path(a.out_root) / "logs").mkdir(parents=True, exist_ok=True)
+    log = Progress(Path(a.out_root) / "logs" / "queue_progress.log")
+    log(f"queue start: plans={a.plan} jobs={len(jobs)} workers={a.workers} cpu_workers={a.cpu_workers} backup={a.backup_cmd!r}")
     pending, running, results = list(jobs), [], {}
     last_gpu = 0.0
     try:
@@ -150,11 +199,13 @@ def main():
                 if rc is not None:
                     running.remove(j)
                     results[j.name] = {"rc": rc, "minutes": round((time.time() - j.t0) / 60, 1)}
-                    print(f"[{time.strftime('%H:%M:%S')}] finished {j.name} rc={rc} ({results[j.name]['minutes']} min)", flush=True)
+                    log(f"finished {j.name} rc={rc} ({results[j.name]['minutes']} min)")
+                    results[j.name]["backup_rc"] = run_backup(a.backup_cmd, j, log)
             launched = False
             for j in list(pending):
                 if j.done and j.done.exists() and not a.force:
-                    pending.remove(j); results[j.name] = {"rc": "skipped (already done)", "minutes": 0}; continue
+                    pending.remove(j); results[j.name] = {"rc": "skipped (already done)", "minutes": 0}
+                    log(f"skip {j.name} (metrics.json exists)"); continue
                 if not all(d.exists() for d in j.depends):
                     continue
                 if j.lane == "gpu" and time.time() - last_gpu < a.stagger and any(r.lane == "gpu" for r in running):
@@ -165,21 +216,21 @@ def main():
                                               env={**os.environ, "PYTHONUNBUFFERED": "1"})
                     j.t0 = time.time(); running.append(j); pending.remove(j); launched = True
                     if j.lane == "gpu": last_gpu = time.time()
-                    print(f"[{time.strftime('%H:%M:%S')}] launched {j.name} (est {j.est_gb} GB) -> {j.log}", flush=True)
+                    log(f"launched {j.name} (est {j.est_gb} GB) -> {j.log}")
             if not running and pending and not launched:
                 blocked = [j.name for j in pending]
-                print("NOTHING can progress (missing dependencies?):", blocked)
+                log(f"NOTHING can progress (missing dependencies?): {blocked}")
                 for n in blocked:
                     results[n] = {"rc": "blocked", "minutes": 0}
                 break
             time.sleep(a.poll)
     except KeyboardInterrupt:
-        print("interrupted: terminating children")
+        log("interrupted: terminating children")
         for j in running:
             j.proc.terminate()
     (Path(a.out_root) / "logs" / "queue_summary.json").write_text(json.dumps(results, indent=1))
     bad = {k: v for k, v in results.items() if v["rc"] not in (0, "skipped (already done)")}
-    print(f"done: {len(results) - len(bad)} ok/skipped, {len(bad)} problem(s): {list(bad)}")
+    log(f"queue done: {len(results) - len(bad)} ok/skipped, {len(bad)} problem(s): {list(bad)}")
     sys.exit(1 if bad else 0)
 
 
