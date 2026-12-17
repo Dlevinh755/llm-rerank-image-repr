@@ -27,11 +27,20 @@ tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggr
   (not registered, so not updated by the optimiser) and VBPR kept its "best" state with a shallow `state_dict().copy()`.
   Both are fixed in the rewrite, so old and new baseline numbers are expected to differ.
 * NAME: Table 5 says "MGCN [35]" (Yu et al., ACM MM 2023) but the old repo implemented **MMGCN** (Wei et al., 2019).
-  Code, tables and this README say "MMGCN" everywhere. **To do in the paper (by hand):** rename "MGCN [35]" to MMGCN and cite
-  Wei et al. 2019 instead of Yu et al. 2023.
-* Table 5 scope: Random, Popularity, LRURec, VBPR, MMGCN (all on `test_random49`), plus VIP5 if time allows.
-* **VIP5** (decided 2026-12-18: rerun; **optional**, last in the queue - `queue_runs.py` starts it only when nothing else is
-  waiting. If the GPU time runs out it is dropped from Table 5 and the paper says why: the old VIP5 numbers come from code with
+  Code, tables and this README say "MMGCN" for it. **To do in the paper (by hand, still required even with MGCN added):**
+  rename that row to MMGCN and cite Wei et al. 2019 for it.
+* **MGCN** (Yu et al., ACM MM 2023; added 2026-12-18, **optional**): `src/llm_rerank/baselines/mgcn.py`, re-implemented from the
+  official code (github.com/demonph10/MGCN): purifier gates, LightGCN behaviour view (2 layers), kNN-10 item-item views per
+  modality (1 layer), attention fuser with preference gates, BPR + InfoNCE (tau 0.2). Official model defaults (dim 64,
+  reg 1e-4) with cl weight fixed at 0.01 (official grid 0.001/0.01/0.1, not searched); CLIP image+text features and the shared
+  training protocol (batch 512, val Recall@10, patience 10, <= 100 epochs), not the official 4096/384-d features, batch 2048,
+  Recall@20, 1000 epochs. `run_baseline.py --method mgcn`. In the queue (`--plan mgcn`) it runs after all core jobs and before
+  VIP5; **deadline 2026-12-21 23:59 (Vietnam time)** (`--mgcn-deadline`): not started after it, killed if still running, and
+  then left out of Table 5. If it finishes, Table 5 gets a separate MGCN row citing Yu et al. 2023.
+* Table 5 scope: Random, Popularity, LRURec, VBPR, MMGCN (all on `test_random49`), plus the optional MGCN (deadline 21/12)
+  and VIP5 if time allows, in that order.
+* **VIP5** (decided 2026-12-18: rerun; **optional**, last in the queue - `queue_runs.py` starts it only after the core jobs
+  and MGCN. If the GPU time runs out it is dropped from Table 5 and the paper says why: the old VIP5 numbers come from code with
   the 5 bugs below and cannot be reused): `src/llm_rerank/baselines/vip5/` (model vendored from the old repo, i.e. from the original
   VIP5 code; adapters NOT vendored -> **full fine-tuning**), `scripts/check_vip5.py` (smoke checks, run first),
   `scripts/run_vip5.py`. Run it in its OWN virtualenv (`requirements-vip5.txt`): the vendored model targets old T5 internals and
@@ -127,10 +136,12 @@ python scripts/build_lrurec_candidates.py                       # LRURec top-50 
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
 python scripts/hf_sync.py push --stage candidates; python scripts/hf_sync.py push --stage features
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py
+# optional, before VIP5, only until 2026-12-21: python scripts/run_baseline.py --method mgcn
 # VIP5 (separate venv with requirements-vip5.txt): python scripts/check_vip5.py && python scripts/run_vip5.py
 # pilot (M3): for S in 0.6B 1.7B 4B: python scripts/pilot_tune.py --size $S --mode viu   -> s/step, VRAM, speedup vs default
 #   then re-estimate hours; E1/E5/Sports/baselines can run with:
-#   python scripts/queue_runs.py --plan e1 e5 baselines --workers 2 --backup-cmd "python scripts/hf_sync.py push --path {run_dir}"
+#   python scripts/queue_runs.py --plan e1 e5 baselines mgcn vip5 --workers 2 --backup-cmd "python scripts/hf_sync.py push --path {run_dir}"
+#   (MGCN runs after the core jobs, before VIP5, and is dropped at 2026-12-21 23:59 +07:00; VIP5 needs --vip5-python)
 # E1: for each size in 0.6B 1.7B 4B, each mode: python scripts/run.py --config configs/beauty_<size>_<mode>_random49.yaml
 # E5: python scripts/run.py --config configs/beauty_1.7B_<mode>_lrurec50.yaml
 # E3: python scripts/run.py --config configs/beauty_0.6B_viu_random49_sentence_v1.yaml (and ..._structured_reduced.yaml), then
@@ -167,7 +178,8 @@ not ours to redistribute; Hugging Face may take them down on a complaint. Keep a
    the rerun is bf16 LoRA on an H100, so absolute numbers can move. State this in the revised paper.
 3. Repo name: `llm-rerank-image-repr` (decided 2026-12-18). Remote: github.com/Dlevinh755/llm-rerank-image-repr (pushed 2026-12-18); visibility is the owner's choice (suggested: private until acceptance).
 4. Table 5 baselines: **decided to rerun them on the new candidates** (code written for Random, Popularity, LRURec, VBPR, MMGCN).
-   VIP5: rerun, optional, last in the queue (see Baselines). SIGMA: dropped (no code, old numbers below random).
+   MGCN (Yu 2023): added as an optional row, before VIP5, dropped if not done by 2026-12-21. VIP5: rerun, optional, last in
+   the queue (see Baselines). SIGMA: dropped (no code, old numbers below random).
 5. E2/E4 (defined 2026-12-18 from the code review; confirm they match what the reviewers asked):
    E2 (R3, prompt length) = 0.6B, main VD cut at a word boundary to `image_max_chars` = mean BLIP2 caption length in characters
    (computed by `make_configs.py` once `blip2_caption.json` exists; config `e2_beauty_0.6B_viu_random49_len-matched`, tag
