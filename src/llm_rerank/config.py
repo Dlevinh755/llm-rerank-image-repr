@@ -44,7 +44,8 @@ class RunCfg:
     image_max_chars: Optional[int] = None
     max_history: int = 5
     adapter_from: Optional[str] = None   # lrurec50: adapter dir trained on random49
-    limit_users: Optional[int] = None    # smoke test (G6): seeded random subset
+    limit_users: Optional[int] = None    # smoke test (G6): seeded random subset of SCORED users
+    train_limit_users: Optional[int] = None  # smoke test: users used for training (default = limit_users)
     tag: str = ""                        # suffix for ablation runs
     train: TrainCfg = field(default_factory=TrainCfg)
     score: ScoreCfg = field(default_factory=ScoreCfg)

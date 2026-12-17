@@ -105,6 +105,9 @@ python scripts/prompt_report.py --data data/processed/beauty --viu-versions stru
 python scripts/make_configs.py --main-viu auto        # after captions exist: also writes the E2 config
 python scripts/prompt_report.py --configs configs/e2_*.yaml configs/e4_*.yaml configs/beauty_0.6B_viu_random49_*.yaml   # G3 for E2/E3/E4
 python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ caption, viu)
+#   smoke = train on 1,000 seeded users (~63 optimizer steps at batch 16), score 200 seeded test users.
+#   G6 passes when the run finishes without error AND Recall@10 >= 0.25 on the 200 users (chance = 0.20);
+#   run.py prints 'G6: PASS|FAIL' and exits 1 on FAIL.
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py

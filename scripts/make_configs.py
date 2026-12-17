@@ -67,7 +67,7 @@ else:
     print(f"E2 skipped: {A.captions} not found (generate captions, then rerun make_configs)")
 d = base("beauty", "0.6B", "viu"); d["item_format"] = "fields"; d["tag"] = "viu-fields"   # E4
 write("e4_beauty_0.6B_viu_random49_fields", d)
-for m in MODES:                                   # smoke test (G6): ~200 users
-    d = base("beauty", "0.6B", m); d["limit_users"] = 200; d["tag"] = "smoke"
+for m in MODES:                                   # smoke test (G6): train on 1,000 users (~63 steps), score 200
+    d = base("beauty", "0.6B", m); d["limit_users"] = 200; d["train_limit_users"] = 1000; d["tag"] = "smoke"
     write(f"smoke_beauty_0.6B_{m}", d)
 print(len(list(Path("configs").glob("*.yaml"))), "configs; main VD =", MAIN)

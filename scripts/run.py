@@ -18,6 +18,7 @@ from llm_rerank.store import ItemStore
 from llm_rerank.train import load_base, set_seed, train_lora
 
 ROOT = Path(__file__).resolve().parents[1]
+G6_MIN_RECALL10 = 0.25           # smoke gate: random49 chance level is 10/50 = 0.20
 
 
 def subset(rows, n, seed):
@@ -72,7 +73,8 @@ def main():
         print("adapter exists, skipping training (use --retrain to redo)")
         model = PeftModel.from_pretrained(model, str(adapter_dir))
     else:
-        train_rows = subset(C.read_jsonl(data / "candidates" / "train_candidates.jsonl"), cfg.limit_users, cfg.seed)
+        n_train = cfg.train_limit_users if cfg.train_limit_users is not None else cfg.limit_users
+        train_rows = subset(C.read_jsonl(data / "candidates" / "train_candidates.jsonl"), n_train, cfg.seed)
         ex = build_examples(train_rows, cfg.mode, store, tok, pcfg, max_len, label_ids)
         eff["train_prompt_tokens"] = bench.token_stats([len(e["ids"]) for e in ex])
         mon.mark("train")
@@ -111,6 +113,12 @@ def main():
     eff.update(mon.stop())
     eff_path.write_text(json.dumps(eff, indent=1))
     print(json.dumps({k: round(v, 4) for k, v in m.items() if isinstance(v, float) and "@" in k}, indent=1))
+    if cfg.tag == "smoke":
+        ok = m["Recall@10"] >= G6_MIN_RECALL10
+        print(f"G6: {'PASS' if ok else 'FAIL'} (Recall@10 {m['Recall@10']:.4f} on {len(rows)} users, "
+              f"needs >= {G6_MIN_RECALL10}; train steps {eff.get('train_steps')})")
+        if not ok:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

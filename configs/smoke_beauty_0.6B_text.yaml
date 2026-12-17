@@ -6,4 +6,5 @@ seed: 42
 candidates: random49
 viu_version: structured
 limit_users: 200
+train_limit_users: 1000
 tag: smoke
