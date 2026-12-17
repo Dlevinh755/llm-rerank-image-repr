@@ -97,6 +97,7 @@ python scripts/build_features.py --data data/processed/beauty --viu sentence_v1 
 # (import_old_features.py is optional now: only a cross-check of the old Kaggle files)
 python scripts/prompt_report.py --data data/processed/beauty --viu-versions structured structured_reduced sentence_v1
 #   G3: exit code 0 + 'G3: PASS' only if every mode builds (no missing file) and max tokens < 6144
+#   it prints 'Main VD: <version>' and writes outputs/g3_beauty.json; then: python scripts/make_configs.py --main-viu auto
 python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ caption, viu)
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
@@ -115,10 +116,13 @@ Back up `outputs/` off the machine after every run; delete the Vast.ai instance 
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
    regenerated with documented prompts (no reuse of the old Kaggle file): `sentence_v1` (old one-sentence prompt),
-   `structured` (NEW 7-field prompt, flattened to one line) = **main VD**, `structured_reduced` (derived on CPU).
+   `structured` (NEW 7-field prompt, flattened to one line), `structured_reduced` (derived on CPU).
    The main variant is fixed before E1; E3 = the other two variants, reported as an ablation, never used to pick the main one.
-   RISK: flattened `structured` adds roughly 50-70 tokens per item x 55 items; G3 may show prompts above 6144 tokens.
-   If so: do not truncate; switch the main VD to a shorter flatten format or report it as a finding (decide before E1).
+   **Main VD rule** (implemented in `prompt_report.py`, applied by `make_configs.py --main-viu auto`): if the longest
+   `structured` prompt over train AND test is < 6144 tokens the main VD is `structured` (E3 = sentence_v1 + structured_reduced);
+   otherwise the main VD is `structured_reduced` (E3 = sentence_v1 + structured). Decided from prompt length only, never from
+   a test metric; prompts are never truncated - an E3 variant longer than 6144 gets a larger `train.max_seq_length` in its config.
+   The text prompt is already ~3k tokens and flattened `structured` adds ~200-250 characters per item x 55 items.
 2. * Training hyper-parameters: **the paper has none** (no lr, batch, LoRA, epochs, max length; only
    "Kaggle, Tesla P100 16 GB, Python 3.10"). Defaults = old repo: lr 5e-4, batch 16, cosine, warmup 10,
    weight decay 0.1, LoRA r8/alpha16/dropout .05 on q,k,v,o, 1 epoch. Note the old runs were 4-bit/fp16 on a P100;

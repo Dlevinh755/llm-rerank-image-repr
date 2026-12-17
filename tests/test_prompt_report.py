@@ -37,3 +37,13 @@ def test_missing_viu_file_is_fail(monkeypatch, tmp_path, capsys):
     assert "G3: FAIL" in capsys.readouterr().out
     rep = json.loads(out.read_text())
     assert rep["pass"] is False and any("viu:does_not_exist" in f for f in rep["failures"])
+
+
+def test_main_vd_rule(monkeypatch):
+    m = load_report(monkeypatch)
+    short = {"viu:structured": {"train_candidates": {"max": 6000}, "test_random49": {"max": 5000}}}
+    long_ = {"viu:structured": {"train_candidates": {"max": 5000}, "test_random49": {"max": 6144}}}
+    assert m.main_vd(short)[0] == "structured"
+    assert m.main_vd(long_)[0] == "structured_reduced"                       # >= 6144 on either split
+    assert m.main_vd({"viu:structured": {"train_candidates": {"max": 10}}})[0] is None   # one split missing
+    assert m.needed_len(6144) == 6656 and m.needed_len(7000) == 7168
