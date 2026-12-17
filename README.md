@@ -102,13 +102,17 @@ outputs/    run directories (not committed): outputs/<dataset>/<size>_<mode>_s<s
 ## GPU session runbook (in order)
 ```powershell
 pip install -r requirements.txt
+huggingface-cli login                                            # you, with your own token (write access)
+python scripts/hf_sync.py pull --stage all                        # NEW server only: restore everything already pushed + sha256 check
 python scripts/check_labels.py                                  # G5, all 3 tokenizers
 python -m pytest tests -q                                        # G1/G2/G4 + stats
 python scripts/build_features.py --data data/processed/beauty --images      # needs network
+python scripts/hf_sync.py push --stage images; python scripts/hf_sync.py push --stage raw; python scripts/hf_sync.py push --stage processed
 python scripts/build_features.py --data data/processed/beauty --caption
 python scripts/build_features.py --data data/processed/beauty --viu structured      # raw multi-line, with parse+retry
 python scripts/derive_viu.py --data data/processed/beauty                          # CPU: viu_structured(.json) + _reduced + report
 python scripts/build_features.py --data data/processed/beauty --viu sentence_v1     # E3 variant
+python scripts/hf_sync.py push --stage features                  # captions + VIU: the most expensive artefacts, push NOW
 # (import_old_features.py is optional now: only a cross-check of the old Kaggle files)
 python scripts/prompt_report.py --data data/processed/beauty --viu-versions structured structured_reduced sentence_v1
 #   G3: exit code 0 + 'G3: PASS' only if every mode builds (no missing file) and max tokens < 6144
@@ -121,17 +125,31 @@ python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ cap
 #   run.py prints 'G6: PASS|FAIL' and exits 1 on FAIL.
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 + lrurec_model.pt (before the LRURec baseline)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
+python scripts/hf_sync.py push --stage candidates; python scripts/hf_sync.py push --stage features
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py
 # VIP5 (separate venv with requirements-vip5.txt): python scripts/check_vip5.py && python scripts/run_vip5.py
 # pilot (M3): for S in 0.6B 1.7B 4B: python scripts/pilot_tune.py --size $S --mode viu   -> s/step, VRAM, speedup vs default
-#   then re-estimate hours; E1/E5/Sports/baselines can run with: python scripts/queue_runs.py --plan e1 e5 baselines --workers 2
+#   then re-estimate hours; E1/E5/Sports/baselines can run with:
+#   python scripts/queue_runs.py --plan e1 e5 baselines --workers 2 --backup-cmd "python scripts/hf_sync.py push --path {run_dir}"
 # E1: for each size in 0.6B 1.7B 4B, each mode: python scripts/run.py --config configs/beauty_<size>_<mode>_random49.yaml
 # E5: python scripts/run.py --config configs/beauty_1.7B_<mode>_lrurec50.yaml
 # E3: python scripts/run.py --config configs/beauty_0.6B_viu_random49_sentence_v1.yaml (and ..._structured_reduced.yaml), then
 #     python scripts/aggregate_variants.py --tags viu-sentence_v1 viu-structured_reduced
 python scripts/aggregate.py --dataset beauty
+python scripts/hf_sync.py push --stage all; python scripts/hf_sync.py status     # BEFORE deleting the instance
 ```
-Back up `outputs/` off the machine after every run; delete the Vast.ai instance when done.
+Delete the Vast.ai instance only after the final `push --stage all` and `status` show everything OK.
+
+## Long-term storage (Hugging Face, decided 2026-12-18)
+One **public** dataset repo, default `Dlevinh755/llm-rerank-image-repr-artifacts` (`--repo` / `$HF_SYNC_REPO`), mirroring
+this project's paths: `data/processed/<ds>/{items,splits,stats}.json`, `candidates/` (incl. `lrurec_model.pt`), `features/`
+(captions, VIU raw + derived, CLIP, `env_*.json` with the generating model's Hub revision), `images/`, `data/raw/<ds>/`,
+`outputs/` (every run: config, rankings, metrics, efficiency, env, logs, LoRA adapter; tables, G3 report, tuning, queue logs).
+`scripts/hf_sync.py push|pull|status`; every push uploads `manifests/<name>.json` (sha256 + size) and pull/status verify it.
+Not uploaded: Hub models (Qwen3, Qwen3-VL, BLIP2, T5) - their exact revisions are in `env.json` (`hf_models`) / `features/env_*.json`
+so a rerun can use `revision=<hash>`. CLIP (open_clip) weights are versioned by the library version in `env.json`.
+Caveat accepted by the user: the public repo includes Amazon product images, raw review data and item text, which are
+not ours to redistribute; Hugging Face may take them down on a complaint. Keep a second copy of `images/` and `data/raw/`.
 
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
