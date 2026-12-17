@@ -147,9 +147,19 @@ for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --m
 # E3: python scripts/run.py --config configs/beauty_0.6B_viu_random49_sentence_v1.yaml (and ..._structured_reduced.yaml), then
 #     python scripts/aggregate_variants.py --tags viu-sentence_v1 viu-structured_reduced
 python scripts/aggregate.py --dataset beauty
+python scripts/analyze_length.py --dataset beauty --candidates random49   # E1-len (R3.1): gains by prompt-length tertile x size
+python scripts/analyze_length.py --dataset sports --candidates random49   # Sports: 0.6B only, tertiles only
 python scripts/hf_sync.py push --stage all; python scripts/hf_sync.py status     # BEFORE deleting the instance
 ```
 Delete the Vast.ai instance only after the final `push --stage all` and `status` show everything OK.
+
+## E1-len (R3.1, no GPU)
+`run.py` writes `prompt_tokens` for every user in `rankings.jsonl` (runs without it are recomputed on CPU with the tokenizer
+and checked against `efficiency.json`). `scripts/analyze_length.py` (M6, after `aggregate.py`) splits users into equal
+tertiles by VIU-mode prompt length (same groups for every size and mode, token counts asserted identical across sizes),
+reports Recall@10/NDCG@10 per tertile with bootstrap CIs, CAP-Text and VD-Text gains (paired bootstrap + Wilcoxon) and the
+interaction gain(long) - gain(short) per size. Output `outputs/tables/length_<ds>_<cand>.{tex,csv,png}`. It is a descriptive
+analysis (1 seed, ~1,250 users per tertile), not an intervention on length.
 
 ## Long-term storage (Hugging Face, decided 2026-12-18)
 One **public** dataset repo, default `Dlevinh755/llm-rerank-image-repr-artifacts` (`--repo` / `$HF_SYNC_REPO`), mirroring
