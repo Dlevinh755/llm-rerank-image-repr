@@ -1,9 +1,11 @@
 """Score a baseline on the FIXED candidate file and write the same artefacts as run.py
 (rankings.jsonl, metrics.json, efficiency.json) so aggregate_baselines.py can compare them with the LLM runs.
-Usage: python scripts/run_baseline.py --method random|popularity|lrurec|vbpr|mmgcn --data data/processed/beauty
+Usage: python scripts/run_baseline.py --method random|popularity|lrurec|vbpr|mmgcn|mgcn --data data/processed/beauty
 Output: outputs/<dataset>/base-<method>_s<seed>_<candidates>/
 Hyper-parameters = the old repo's config defaults (retrieval_lr 1e-3, 100 epochs, patience 10, batch 512,
-VBPR dims 128/128, lambda 0.01, MMGCN dim 64 / reg 1e-4); the paper does not state them."""
+VBPR dims 128/128, lambda 0.01, MMGCN dim 64 / reg 1e-4); the paper does not state them.
+MGCN (Yu 2023, optional): official model defaults (dim 64, 2 UI layers, 1 item layer, kNN 10, reg 1e-4, cl 0.01),
+same training protocol as the others."""
 import argparse, json, sys, time
 from pathlib import Path
 import numpy as np, torch
@@ -20,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--method", required=True, choices=["random", "popularity", "lrurec", "vbpr", "mmgcn"])
+    ap.add_argument("--method", required=True, choices=["random", "popularity", "lrurec", "vbpr", "mmgcn", "mgcn"])
     ap.add_argument("--data", default="data/processed/beauty")
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--candidates", default="random49")
@@ -69,10 +71,14 @@ def main():
         if a.method == "vbpr":
             from llm_rerank.baselines.vbpr import VBPR
             model, reg = VBPR(n_users, n_items, img.to(dev), 128, 128).to(dev), 0.01
-        else:
+        elif a.method == "mmgcn":
             from llm_rerank.baselines.mmgcn import MMGCN
             e = np.array([(u - 1, i - 1) for u, s in train_seqs.items() for i in s]).T
             model, reg = MMGCN(n_users, n_items, torch.tensor(e), img, txt, 64).to(dev), 1e-4
+        else:                                          # mgcn (Yu et al. 2023)
+            from llm_rerank.baselines.mgcn import MGCN
+            e = np.array([(u - 1, i - 1) for u, s in train_seqs.items() for i in s]).T
+            model, reg = MGCN(n_users, n_items, torch.tensor(e), img, txt, 64).to(dev), 1e-4
         info = train_bpr(model, train_seqs, val_gt, n_items, exclude, a.seed, dev, a.lr, a.epochs,
                          a.patience, a.batch_size, reg)
         model.eval()

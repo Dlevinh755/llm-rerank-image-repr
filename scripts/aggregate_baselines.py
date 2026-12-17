@@ -12,10 +12,10 @@ from llm_rerank.stats import paired_bootstrap, wilcoxon_p
 from aggregate import fmt_ci
 
 COLS = ["Recall@1", "Recall@5", "Recall@10", "Recall@20", "NDCG@5", "NDCG@10", "NDCG@20"]
-# MMGCN = Wei et al. 2019 (what is implemented). The paper's Table 5 says "MGCN [35]" (Yu et al. 2023): rename it to MMGCN
-# and fix the citation in the paper. SIGMA is dropped (no code in the old repo, old numbers below random).
+# MMGCN = Wei et al. 2019. The paper's Table 5 says "MGCN [35]" (Yu et al. 2023) for what was actually MMGCN: rename it
+# to MMGCN and cite Wei 2019 in the paper. MGCN (Yu 2023) is now a separate, optional row. SIGMA is dropped (no code in the old repo, old numbers below random).
 NAME = {"random": "Random", "popularity": "Popularity", "lrurec": "LRURec", "vbpr": "VBPR", "mmgcn": "MMGCN",
-        "vip5": "VIP5"}
+        "mgcn": "MGCN", "vip5": "VIP5"}           # MGCN = Yu et al. 2023 (optional; only if it finished by 2026-12-21)
 MODE = {"text": "Text", "caption": "CAP-BLIP2", "viu": "MLLM-VD"}
 
 
@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--dataset", default="beauty")
     ap.add_argument("--cand", default="random49")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--baselines", nargs="+", default=["random", "popularity", "lrurec", "vbpr", "mmgcn"])
+    ap.add_argument("--baselines", nargs="+", default=["random", "popularity", "lrurec", "vbpr", "mmgcn", "mgcn", "vip5"])
     ap.add_argument("--llm", nargs="+", default=["4B:text", "4B:caption"])
     ap.add_argument("--ref", default="4B:caption")
     a = ap.parse_args()
@@ -64,7 +64,7 @@ def main():
     L += ["\\bottomrule", "\\end{tabular}"]
     out = Path(a.outputs) / "tables"; out.mkdir(parents=True, exist_ok=True)
     f = out / f"baselines_{a.dataset}_{a.cand}.tex"
-    f.write_text("\n".join(L) + "\n% MMGCN = Wei et al. (2019); replace 'MGCN [35]' and its citation in the paper.\n"
+    f.write_text("\n".join(L) + "\n% MMGCN = Wei et al. (2019); MGCN = Yu et al. (2023). The old 'MGCN [35]' row was MMGCN: rename + cite Wei 2019.\n"
                  + f"% All methods scored on the same fixed candidate file ({a.cand}); 1 seed ({a.seed}); "
                  "CI: bootstrap over users (1000); paired tests are for NDCG@10 of the reference vs each row.\n")
     print("written", f)

@@ -69,3 +69,55 @@ def test_lrurec_checkpoint_roundtrip(tmp_path):
     import pytest
     with pytest.raises(ValueError):
         LRURecRetriever.load(tmp_path / "m.pt", "other", device="cpu")
+
+
+def _tiny_mgcn(seed=0):
+    import torch
+    from llm_rerank.baselines.mgcn import MGCN
+    g = torch.Generator().manual_seed(seed)
+    U, I = 12, 20
+    train = {u: sorted(set(torch.randint(1, I + 1, (5,), generator=g).tolist())) for u in range(1, U + 1)}
+    e = torch.tensor([(u - 1, i - 1) for u, s in train.items() for i in s]).T
+    v, t = torch.randn(I, 16, generator=g), torch.randn(I, 8, generator=g)
+    return MGCN(U, I, e, v, t, dim=8, knn_k=3), train, U, I
+
+
+def test_mgcn_graphs_follow_official_construction():
+    import torch
+    from llm_rerank.baselines.mgcn import knn_sym_graph, sym_norm_ui_adj
+    x = torch.randn(10, 4)
+    g = knn_sym_graph(x, k=3).to_dense()
+    assert ((g != 0).sum(1) == 3).all()                         # exactly k directed edges per row (incl. self)
+    assert (g.diagonal() > 0).all()                             # self-similarity is the top-1 neighbour
+    adj, R = sym_norm_ui_adj(2, 3, torch.tensor([[0, 0, 1], [0, 1, 1]]))
+    A = adj.to_dense()
+    assert torch.allclose(A, A.t()) and (A.diagonal() == 0).all()  # symmetric, no self-loops
+    assert torch.allclose(R.to_dense(), A[:2, 2:])              # R = user-item block of the normalised adjacency
+    # user0 (deg 2) - item1 (deg 2): 1/sqrt(2*2)
+    assert abs(float(R.to_dense()[0, 1]) - 0.5) < 1e-6
+
+
+def test_mgcn_forward_loss_and_gradients():
+    import torch
+    m, train, U, I = _tiny_mgcn()
+    us, it, side, content = m.forward()
+    assert us.shape == (U, 8) and it.shape == (I, 8) and side.shape == content.shape == (U + I, 8)
+    loss = m.bpr_loss(torch.tensor([0, 1, 2]), torch.tensor([3, 4, 5]), torch.tensor([6, 7, 8]))
+    assert torch.isfinite(loss)
+    loss.backward()
+    for name in ("image_embedding.weight", "text_embedding.weight", "user_embedding.weight", "item_id_embedding.weight",
+                 "query_common.0.weight", "gate_image_prefer.0.weight"):
+        p = dict(m.named_parameters())[name]
+        assert p.grad is not None and p.grad.abs().sum() > 0, name     # features are trainable, as in the official code
+    assert m.all_scores(torch.tensor([0, 1])).shape == (2, I)
+
+
+def test_mgcn_trains_with_shared_bpr_and_restores_best():
+    import torch
+    from llm_rerank.baselines.common import train_bpr
+    m, train, U, I = _tiny_mgcn(1)
+    val = {u: [next(i for i in range(1, I + 1) if i not in train[u])] for u in train}
+    exclude = {u: set(train[u]) | set(val[u]) for u in train}
+    info = train_bpr(m, train, val, I, exclude, 42, torch.device("cpu"), epochs=3, patience=5, batch_size=16,
+                     log=lambda *_: None)
+    assert 1 <= info["best_epoch"] <= 3 and len(info["log"]) == 3
