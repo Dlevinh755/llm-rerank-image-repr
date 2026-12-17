@@ -1,0 +1,71 @@
+"""Table 5: baselines vs the LLM re-rankers on the SAME fixed candidates, 95% bootstrap CI (1000, by user),
+paired bootstrap + Wilcoxon of each reference LLM run against every baseline (NDCG@10).
+Usage: python scripts/aggregate_baselines.py --dataset beauty --baselines random popularity lrurec vbpr mmgcn \
+         --llm 4B:text 4B:caption --ref 4B:caption
+Missing runs are skipped (with a warning); users must match across runs."""
+import argparse, json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mtap.metrics import per_user_metrics
+from mtap.stats import paired_bootstrap, wilcoxon_p
+from aggregate import fmt_ci
+
+COLS = ["Recall@1", "Recall@5", "Recall@10", "Recall@20", "NDCG@5", "NDCG@10", "NDCG@20"]
+NAME = {"random": "Random", "popularity": "Popularity", "lrurec": "LRURec", "vbpr": "VBPR", "mmgcn": "MMGCN",
+        "vip5": "VIP5", "sigma": "SIGMA"}
+MODE = {"text": "Text", "caption": "CAP-BLIP2", "viu": "MLLM-VD"}
+
+
+def load_dir(d):
+    f = Path(d) / "rankings.jsonl"
+    if not f.exists():
+        return None
+    rows = sorted((json.loads(l) for l in open(f)), key=lambda r: r["user_id"])
+    return {"users": [r["user_id"] for r in rows], "pu": per_user_metrics([r["rank"] for r in rows])}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--outputs", default="outputs")
+    ap.add_argument("--dataset", default="beauty")
+    ap.add_argument("--cand", default="random49")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--baselines", nargs="+", default=["random", "popularity", "lrurec", "vbpr", "mmgcn"])
+    ap.add_argument("--llm", nargs="+", default=["4B:text", "4B:caption"])
+    ap.add_argument("--ref", default="4B:caption")
+    a = ap.parse_args()
+    root = Path(a.outputs) / a.dataset
+    runs = {}
+    for b in a.baselines:
+        runs[NAME.get(b, b)] = load_dir(root / f"base-{b}_s{a.seed}_{a.cand}")
+    for l in a.llm:
+        size, mode = l.split(":")
+        runs[f"Qwen3-{size} {MODE[mode]}"] = load_dir(root / f"{size}_{mode}_s{a.seed}_{a.cand}")
+    rs, rm = a.ref.split(":")
+    ref_name = f"Qwen3-{rs} {MODE[rm]}"
+    ref = runs.get(ref_name)
+    L = ["\\begin{tabular}{l" + "c" * len(COLS) + "cc}", "\\toprule",
+         "Method & " + " & ".join(COLS) + f" & $p_{{boot}}$ vs {ref_name} & $p_{{Wilcoxon}}$ \\\\", "\\midrule"]
+    for name, r in runs.items():
+        if r is None:
+            print("WARNING: missing run", name); continue
+        if ref is not None:
+            assert r["users"] == ref["users"], f"user mismatch for {name}"
+        cells = " & ".join(fmt_ci(r["pu"][c], a.seed) for c in COLS)
+        if ref is None or r is ref:
+            tail = " & -- & --"
+        else:
+            x, y = ref["pu"]["NDCG@10"], r["pu"]["NDCG@10"]
+            tail = f" & {paired_bootstrap(x, y, 10000, a.seed)['p_bootstrap']:.4f} & {wilcoxon_p(x, y):.4f}"
+        L.append(f"{name} & {cells}{tail} \\\\")
+    L += ["\\bottomrule", "\\end{tabular}"]
+    out = Path(a.outputs) / "tables"; out.mkdir(parents=True, exist_ok=True)
+    f = out / f"baselines_{a.dataset}_{a.cand}.tex"
+    f.write_text("\n".join(L) + f"\n% All methods scored on the same fixed candidate file ({a.cand}); 1 seed ({a.seed}); "
+                 "CI: bootstrap over users (1000); paired tests are for NDCG@10 of the reference vs each row.\n")
+    print("written", f)
+
+
+if __name__ == "__main__":
+    main()
