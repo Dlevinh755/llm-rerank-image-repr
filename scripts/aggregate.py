@@ -86,6 +86,13 @@ def main():
             E.append(f"Qwen3-{s} & {MODE_NAME[m]} & {e.get('train_seconds', 0) / 60:.1f} & {e.get('score_sec_per_user', 0):.3f} & "
                      f"{tk.get('mean', 0):.0f} & {tk.get('max', 0)} & {max(e.get('train_peak_vram_gb', 0), e.get('score_peak_vram_gb', 0)):.1f} \\\\")
     E += ["\\bottomrule", "\\end{tabular}"]
+    shared = [f"{s}/{m}={runs[(s, m)]['eff'].get('concurrent_gpu_jobs')}" for s in SIZES for m in MODES
+              if runs[(s, m)] is not None and runs[(s, m)]["eff"] and runs[(s, m)]["eff"].get("concurrent_gpu_jobs") != 1]
+    if shared:
+        msg = ("WARNING efficiency table: runs that shared the GPU or have unknown concurrency "
+               f"(concurrent_gpu_jobs != 1): {shared}. Their timings/VRAM are not comparable; rerun them alone for R7.")
+        print(msg)
+        E.append("% " + msg)
     (out / f"efficiency_{a.dataset}_{a.candidates}.tex").write_text("\n".join(E) + "\n")
 
     # dataset statistics (all processed datasets found)

@@ -1,6 +1,8 @@
 """Background GPU/CPU utilisation sampler (nvidia-smi, optional psutil). No-op when nvidia-smi is missing.
 Writes <out>/gpu_util.csv and returns per-phase summaries so under-used hardware shows up in efficiency.json.
 NOTE: GPU numbers are for the whole GPU, not for one process: with parallel jobs they are shared."""
+import json
+import os
 import subprocess
 import threading
 import time
@@ -23,6 +25,26 @@ def read_gpu() -> Optional[tuple]:
         return None
 
 
+def count_gpu_jobs():
+    """(number of GPU jobs running now, source). Source 'queue' = scripts/queue_runs.py state file (reliable);
+    'nvidia-smi' = compute processes on GPU 0 (often empty inside containers); None when unknown."""
+    st = os.environ.get("LLMRR_QUEUE_STATE")
+    if st:
+        try:
+            return max(1, len(json.loads(open(st).read()))), "queue"
+        except Exception:
+            pass
+    try:
+        out = subprocess.check_output(["nvidia-smi", "-i", "0", "--query-compute-apps=pid", "--format=csv,noheader"],
+                                      text=True, stderr=subprocess.DEVNULL, timeout=5)
+        n = len([l for l in out.splitlines() if l.strip()])
+        if n:
+            return n, "nvidia-smi"
+    except Exception:
+        pass
+    return None, None
+
+
 def summarize(samples: List[dict]) -> Dict[str, float]:
     out: Dict[str, float] = {}
     for ph in sorted({s["phase"] for s in samples}):
@@ -41,6 +63,7 @@ class GpuMonitor:
     def __init__(self, csv_path, interval: float = 5.0):
         self.path, self.interval = Path(csv_path), interval
         self.phase, self.samples = "setup", []
+        self.jobs_max, self.jobs_source = None, None
         self._stop = threading.Event()
         self._th = None
         self._enabled = read_gpu() is not None
@@ -59,8 +82,15 @@ class GpuMonitor:
         self._th.start()
         return self
 
+    def _count(self):
+        n, src = count_gpu_jobs()
+        if n is not None:
+            self.jobs_max = n if self.jobs_max is None else max(self.jobs_max, n)
+            self.jobs_source = self.jobs_source or src
+
     def mark(self, phase: str):
         self.phase = phase
+        self._count()
 
     def _loop(self):
         with open(self.path, "w") as f:
@@ -69,6 +99,8 @@ class GpuMonitor:
                 g = read_gpu()
                 if g is None:
                     continue
+                if self.phase in ("train", "score"):
+                    self._count()
                 cpu = self._psutil.cpu_percent(None) if self._psutil else None
                 s = {"t": time.time() - self._t0, "phase": self.phase, "util": g[0], "mem_mb": g[1], "cpu": cpu}
                 self.samples.append(s)
@@ -76,8 +108,12 @@ class GpuMonitor:
                 f.flush()
 
     def stop(self) -> Dict[str, float]:
+        """Utilisation summary + concurrent_gpu_jobs (max number of GPU jobs seen during train/score;
+        None = unknown, e.g. run by hand without nvidia-smi process info)."""
+        self._count()
+        out = {"concurrent_gpu_jobs": self.jobs_max, "concurrent_gpu_jobs_source": self.jobs_source}
         if self._th is None:
-            return {}
+            return out
         self._stop.set()
         self._th.join(timeout=10)
-        return summarize(self.samples) if self.samples else {}
+        return {**(summarize(self.samples) if self.samples else {}), **out}

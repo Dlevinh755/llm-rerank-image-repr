@@ -11,6 +11,10 @@ VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); wit
     est <= min(total - sum(est of running jobs), total - used_now) - safety,
 or when no GPU job is running (so an over-estimated job can never block the queue forever).
 E5 (lrurec50) jobs wait until the matching random49 adapter exists.
+Efficiency (R7): LLM runs are EXCLUSIVE by default - an LLM job only starts on an empty GPU and nothing else is put
+on the GPU while it runs, so its timings/VRAM are clean. GPU baselines may share the GPU with each other; CPU jobs
+(Random, Popularity) run alongside anything. --parallel-llm lifts this (faster, but efficiency numbers become shared:
+every run records concurrent_gpu_jobs in efficiency.json and aggregate.py warns about runs with a value > 1).
 Backup: --backup-cmd "rclone copy {run_dir} remote:llm-rerank/{run_dir}" runs after EVERY finished job (also failed
 ones); a failing backup is logged and never stops the queue. Progress (launch / finish / rc / minutes / backup rc) is
 appended live to outputs/logs/queue_progress.log. Jobs whose dependency can never appear
@@ -40,6 +44,7 @@ class Job:
     depends: List[Path] = field(default_factory=list)
     done: Optional[Path] = None          # <run_dir>/metrics.json
     log: Optional[Path] = None
+    exclusive: bool = False              # GPU job that must be alone on the GPU (LLM runs, for clean efficiency)
     proc: Optional[subprocess.Popen] = None
     t0: float = 0.0
 
@@ -51,7 +56,7 @@ def est_vram(size: str, out_root: str) -> float:
     return DEFAULT_EST[size]
 
 
-def llm_jobs(patterns, out_root, py) -> List[Job]:
+def llm_jobs(patterns, out_root, py, exclusive=True) -> List[Job]:
     cfgs = []
     for pat in patterns:
         for f in sorted((ROOT / "configs").glob(pat)):
@@ -68,7 +73,8 @@ def llm_jobs(patterns, out_root, py) -> List[Job]:
             src = Path(c.adapter_from) if c.adapter_from else out.parent / f"{c.size}_{c.mode}_s{c.seed}_random49" / "adapter"
             dep = [src / "adapter_config.json"]
         jobs.append(Job(c.run_name + f"@{c.dataset}", [py, "scripts/run.py", "--config", str(f), "--out-root", out_root],
-                        "gpu", est_vram(c.size, out_root), dep, out / "metrics.json", Path(out_root) / "logs" / f"{c.dataset}_{c.run_name}.log"))
+                        "gpu", est_vram(c.size, out_root), dep, out / "metrics.json", Path(out_root) / "logs" / f"{c.dataset}_{c.run_name}.log",
+                        exclusive=exclusive))
     return jobs
 
 
@@ -92,11 +98,12 @@ def vip5_job(data, out_root, vip5_py, dataset) -> Job:
 
 def build_plan(plans, a) -> List[Job]:
     py = a.python
+    ex = not getattr(a, "parallel_llm", False)
     jobs: List[Job] = []
-    if "e1" in plans: jobs += llm_jobs(["beauty_*_random49.yaml"], a.out_root, py)
-    if "e3" in plans: jobs += llm_jobs(["beauty_0.6B_viu_random49_*.yaml"], a.out_root, py)
-    if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py)
-    if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py)
+    if "e1" in plans: jobs += llm_jobs(["beauty_*_random49.yaml"], a.out_root, py, ex)
+    if "e3" in plans: jobs += llm_jobs(["beauty_0.6B_viu_random49_*.yaml"], a.out_root, py, ex)
+    if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py, ex)
+    if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py, ex)
     if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
     if "vip5" in plans: jobs.append(vip5_job(a.data, a.out_root, a.vip5_python, "beauty"))
     seen, uniq = set(), []
@@ -104,6 +111,13 @@ def build_plan(plans, a) -> List[Job]:
         if j.name not in seen:
             seen.add(j.name); uniq.append(j)
     return uniq
+
+
+def write_state(path: Path, running: List[Job]):
+    """Names of the GPU jobs running now; children read it (LLMRR_QUEUE_STATE) to record concurrent_gpu_jobs."""
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps([r.name for r in running if r.lane == "gpu"]))
+    os.replace(tmp, path)
 
 
 def run_dir(job: Job) -> Optional[Path]:
@@ -154,6 +168,8 @@ def can_launch(job: Job, running: List[Job], a) -> bool:
         return False
     if not gpu_run:
         return True                                  # never starve the queue because of an estimate
+    if job.exclusive or any(r.exclusive for r in gpu_run):
+        return False                                 # LLM runs never share the GPU (clean efficiency numbers)
     g = read_gpu()
     if g is None:
         return False                                 # cannot see memory: stay sequential
@@ -176,6 +192,8 @@ def main():
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--force", action="store_true", help="rerun jobs that already have metrics.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--parallel-llm", action="store_true",
+                    help="let LLM runs share the GPU (faster; efficiency numbers are then NOT clean)")
     ap.add_argument("--backup-cmd", default=None,
                     help='shell command run after each job, {run_dir} is replaced, e.g. "rclone copy {run_dir} r:bk/{run_dir}"')
     a = ap.parse_args()
@@ -183,12 +201,14 @@ def main():
     if a.dry_run:
         for j in jobs:
             state = "DONE" if (j.done and j.done.exists() and not a.force) else "todo"
-            print(f"[{state}] {j.lane:3} est {j.est_gb:5.1f} GB  {j.name}  deps={[str(d) for d in j.depends]}")
+            print(f"[{state}] {j.lane:3}{' excl' if j.exclusive else '     '} est {j.est_gb:5.1f} GB  {j.name}  deps={[str(d) for d in j.depends]}")
             if a.backup_cmd:
                 print(f"        backup after: {backup_command(a.backup_cmd, j)}")
         return
     (Path(a.out_root) / "logs").mkdir(parents=True, exist_ok=True)
     log = Progress(Path(a.out_root) / "logs" / "queue_progress.log")
+    state = (Path(a.out_root) / "logs" / "running_gpu_jobs.json").resolve()
+    write_state(state, [])
     log(f"queue start: plans={a.plan} jobs={len(jobs)} workers={a.workers} cpu_workers={a.cpu_workers} backup={a.backup_cmd!r}")
     pending, running, results = list(jobs), [], {}
     last_gpu = 0.0
@@ -197,7 +217,7 @@ def main():
             for j in list(running):
                 rc = j.proc.poll()
                 if rc is not None:
-                    running.remove(j)
+                    running.remove(j); write_state(state, running)
                     results[j.name] = {"rc": rc, "minutes": round((time.time() - j.t0) / 60, 1)}
                     log(f"finished {j.name} rc={rc} ({results[j.name]['minutes']} min)")
                     results[j.name]["backup_rc"] = run_backup(a.backup_cmd, j, log)
@@ -212,9 +232,10 @@ def main():
                     continue
                 if can_launch(j, running, a):
                     j.log.parent.mkdir(parents=True, exist_ok=True)
+                    running.append(j); write_state(state, running)            # visible to the child from its start
                     j.proc = subprocess.Popen(j.cmd, cwd=ROOT, stdout=open(j.log, "w"), stderr=subprocess.STDOUT,
-                                              env={**os.environ, "PYTHONUNBUFFERED": "1"})
-                    j.t0 = time.time(); running.append(j); pending.remove(j); launched = True
+                                              env={**os.environ, "PYTHONUNBUFFERED": "1", "LLMRR_QUEUE_STATE": str(state)})
+                    j.t0 = time.time(); pending.remove(j); launched = True
                     if j.lane == "gpu": last_gpu = time.time()
                     log(f"launched {j.name} (est {j.est_gb} GB) -> {j.log}")
             if not running and pending and not launched:

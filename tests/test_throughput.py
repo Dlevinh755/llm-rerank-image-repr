@@ -88,3 +88,28 @@ def test_backup_runs_after_failed_job_and_errors_do_not_raise(tmp_path):
     text = (tmp_path / "logs" / "queue_progress.log").read_text()
     assert "BACKUP FAILED j rc=3" in text and "backup j rc=0" in text
     assert q.run_backup(None, job, log) is None
+
+
+def test_llm_jobs_are_exclusive_by_default():
+    q = load_queue()
+    e1 = q.build_plan(["e1", "e5", "sports"], _args())
+    assert e1 and all(j.exclusive for j in e1)
+    assert not any(j.exclusive for j in q.build_plan(["e1"], _args(parallel_llm=True)))
+    base = q.build_plan(["baselines"], _args())
+    assert not any(j.exclusive for j in base)
+    llm, gbase, cpu = e1[0], next(j for j in base if j.lane == "gpu"), next(j for j in base if j.lane == "cpu")
+    assert not q.can_launch(gbase, [llm], _args())                   # nothing joins an LLM run on the GPU
+    assert not q.can_launch(llm, [gbase], _args())                   # an LLM run waits for an empty GPU
+    assert q.can_launch(cpu, [llm], _args())                         # CPU lane is independent
+
+
+def test_concurrency_recorded_from_queue_state(tmp_path, monkeypatch):
+    st = tmp_path / "running.json"
+    st.write_text(json.dumps(["a@beauty"]))
+    monkeypatch.setenv("LLMRR_QUEUE_STATE", str(st))
+    assert gpumon.count_gpu_jobs() == (1, "queue")
+    st.write_text(json.dumps(["a@beauty", "b@beauty"]))
+    mon = gpumon.GpuMonitor(tmp_path / "u.csv")                     # no thread when nvidia-smi is absent
+    mon.mark("train")
+    st.write_text(json.dumps(["a@beauty"]))
+    assert mon.stop()["concurrent_gpu_jobs"] == 2                     # max over the run, not the last value

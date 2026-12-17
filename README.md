@@ -45,8 +45,12 @@ guesses, not measurements. Tools, none of which changes the maths (effective bat
 * `scripts/pilot_tune.py --size S --mode viu`: probes micro-batch x checkpointing on the longest real prompts and scoring batch
   size, writes `outputs/tuning/<size>.json`; `scripts/run.py` applies it automatically (`--tuned none` to disable; the resolved
   values are stored in the run's `config.yaml` and `tuned.json`). Run it for the longest mode (viu) so shorter modes are safe.
-* `scripts/queue_runs.py --plan e1 e5 baselines vip5 --workers 2`: runs jobs concurrently under a VRAM budget, a separate CPU lane for
-  Random/Popularity, skips finished runs, E5 waits for its adapter. `--dry-run` first.
+* `scripts/queue_runs.py --plan e1 e5 baselines vip5 --workers 2`: skips finished runs, E5 waits for its adapter, `--dry-run` first.
+  **LLM runs are exclusive** (one at a time, nothing else on the GPU) so the R7 efficiency numbers are clean; GPU baselines
+  may share the GPU with each other, Random/Popularity run on a CPU lane alongside. Every run records `concurrent_gpu_jobs`
+  in `efficiency.json` (1 expected for E1); `aggregate.py` warns when a run in the efficiency table has a value != 1.
+  `--parallel-llm` lifts the rule (faster, efficiency then not reportable). `--backup-cmd "rclone copy {run_dir} r:bk/{run_dir}"`
+  runs after every job, failed ones included (a failing backup is logged, never fatal); live log: `outputs/logs/queue_progress.log`.
 * Training batches are sorted by length *inside* each effective batch (same samples, same gradient, less padding).
 * `src/llm_rerank/gpumon.py`: samples GPU/CPU utilisation every 5 s into `<run>/gpu_util.csv` and per-phase means into `efficiency.json`
   (GPU numbers are for the whole GPU, so they are shared when jobs run in parallel). Low `gpu_util_mean_train` = under-used GPU.

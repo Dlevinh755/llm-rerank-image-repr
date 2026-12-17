@@ -85,6 +85,7 @@ def main():
         (out / "train_loss.json").write_text(json.dumps(tstats["losses"]))
         eff_path.write_text(json.dumps(eff, indent=1))
     if a.stage == "train":
+        eff.update(mon.stop()); eff_path.write_text(json.dumps(eff, indent=1))
         return
 
     # ---- score ----
