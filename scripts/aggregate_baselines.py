@@ -23,6 +23,12 @@ def load_dir(d):
     f = Path(d) / "rankings.jsonl"
     if not f.exists():
         return None
+    mf = Path(d) / "metrics.json"
+    san = json.loads(mf.read_text()).get("sanity") if mf.exists() else None
+    if san is not None and not san.get("sanity_pass", False):
+        print(f"WARNING: {d} failed its sanity gate (Recall@10 CI {san['ci_lo']:.4f}-{san['ci_hi']:.4f} not above "
+              f"random {san['random']}): left out of Table 5")
+        return None
     rows = sorted((json.loads(l) for l in open(f)), key=lambda r: r["user_id"])
     return {"users": [r["user_id"] for r in rows], "pu": per_user_metrics([r["rank"] for r in rows])}
 

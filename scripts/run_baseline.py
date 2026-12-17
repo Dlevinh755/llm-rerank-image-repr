@@ -5,7 +5,10 @@ Output: outputs/<dataset>/base-<method>_s<seed>_<candidates>/
 Hyper-parameters = the old repo's config defaults (retrieval_lr 1e-3, 100 epochs, patience 10, batch 512,
 VBPR dims 128/128, lambda 0.01, MMGCN dim 64 / reg 1e-4); the paper does not state them.
 MGCN (Yu 2023, optional): official model defaults (dim 64, 2 UI layers, 1 item layer, kNN 10, reg 1e-4, cl 0.01),
-same training protocol as the others."""
+same training protocol as the others, but <= 200 epochs and a hard 30-minute budget (--max-minutes); image = CLIP
+ViT-B/32 (as VBPR/MMGCN), text = all-MiniLM-L6-v2 on the LLM's 256-char item text (features/text_minilm.npz).
+Sanity gate (MGCN): the lower 95% bootstrap bound of test Recall@10 must exceed random (0.20), else sanity_pass=false
+in metrics.json and aggregate_baselines.py leaves it out of Table 5."""
 import argparse, json, sys, time
 from pathlib import Path
 import numpy as np, torch
@@ -32,8 +35,14 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch-size", type=int, default=512)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--max-minutes", type=float, default=None, help="hard training budget (default: 30 for mgcn)")
     ap.add_argument("--out-root", default="outputs")
     a = ap.parse_args()
+    if a.method == "mgcn":
+        if "--epochs" not in sys.argv:
+            a.epochs = 200
+        if a.max_minutes is None:
+            a.max_minutes = 30.0
     set_seed(a.seed)
     dev = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     data = Path(a.data)
@@ -68,6 +77,11 @@ def main():
         z = np.load(data / "features" / "clip_vitb32.npz")
         assert [str(x) for x in z["asins"]] == [store.asin(i) for i in range(1, n_items + 1)], "CLIP rows != item order"
         img, txt = torch.tensor(z["image"]), torch.tensor(z["text"])
+        text_model = "CLIP ViT-B/32 (openai)"
+        if a.method == "mgcn":                         # MGCN: sentence-transformers text features (MMRec encoder)
+            zt = np.load(data / "features" / "text_minilm.npz")
+            assert [str(x) for x in zt["asins"]] == [store.asin(i) for i in range(1, n_items + 1)], "text rows != item order"
+            txt, text_model = torch.tensor(zt["text"]), str(zt["model"])
         if a.method == "vbpr":
             from llm_rerank.baselines.vbpr import VBPR
             model, reg = VBPR(n_users, n_items, img.to(dev), 128, 128).to(dev), 0.01
@@ -80,7 +94,11 @@ def main():
             e = np.array([(u - 1, i - 1) for u, s in train_seqs.items() for i in s]).T
             model, reg = MGCN(n_users, n_items, torch.tensor(e), img, txt, 64).to(dev), 1e-4
         info = train_bpr(model, train_seqs, val_gt, n_items, exclude, a.seed, dev, a.lr, a.epochs,
-                         a.patience, a.batch_size, reg)
+                         a.patience, a.batch_size, reg,
+                         max_seconds=None if a.max_minutes is None else 60 * a.max_minutes)
+        info.update({"image_features": "CLIP ViT-B/32 (openai)", "text_features": text_model})
+        print(f"train {info['train_seconds'] / 60:.1f} min, {info['epochs_run']} epochs, best epoch {info['best_epoch']}, "
+              f"val Recall@10 {info['best_val_recall@10']:.4f}" + ("  ** TIME LIMIT HIT **" if info["timed_out"] else ""))
         model.eval()
         scores = []
         with torch.no_grad():
@@ -100,6 +118,15 @@ def main():
                                 "target_pos": r["target_pos"], "rank": k}) + "\n")
     m = metrics_from_ranks(ranks)
     m.update({"method": a.method, "candidates": a.candidates, "seed": a.seed, "dataset": dataset, "n_users": len(rows)})
+    if a.method == "mgcn":                             # sanity gate: clearly above random (10/50 = 0.20)
+        from llm_rerank.metrics import per_user_metrics
+        from llm_rerank.stats import bootstrap_ci
+        r10, lo, hi = bootstrap_ci(per_user_metrics(ranks)["Recall@10"], 1000, seed=a.seed)
+        ok = lo > 0.20
+        m["sanity"] = {"recall@10": r10, "ci_lo": lo, "ci_hi": hi, "random": 0.20, "sanity_pass": ok,
+                       "timed_out": info.get("timed_out", False)}
+        print(f"MGCN sanity: test Recall@10 {r10:.4f} [{lo:.4f},{hi:.4f}] vs random 0.20 -> "
+              f"{'PASS' if ok else 'FAIL (treated as a bug, kept out of Table 5)'}")
     (out / "metrics.json").write_text(json.dumps(m, indent=1))
     (out / "efficiency.json").write_text(json.dumps({k: v for k, v in info.items() if k != "log"}, indent=1))
     if info.get("log"):

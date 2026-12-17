@@ -11,7 +11,8 @@ VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); wit
     est <= min(total - sum(est of running jobs), total - used_now) - safety,
 or when no GPU job is running (so an over-estimated job can never block the queue forever).
 E5 (lrurec50) jobs wait until the matching random49 adapter exists.
-Optional baselines run in tiers after everything else: MGCN (tier 1) once no core job is running or runnable, then VIP5
+Optional baselines run in tiers after everything else: MGCN (tier 1, part of plan "baselines"; also plan "mgcn" alone)
+once no core job is running or runnable (so never next to an LLM run), then VIP5
 (tier 2). MGCN has a deadline (--mgcn-deadline, default 2026-12-21 23:59 Vietnam time): not started after it, and
 killed if still running at it; it is then reported as "dropped (deadline)" and left out of Table 5.
 Efficiency (R7): LLM runs are EXCLUSIVE by default - an LLM job only starts on an empty GPU and nothing else is put
@@ -99,7 +100,8 @@ def mgcn_job(data, out_root, py, dataset, deadline) -> Job:
     """MGCN (Yu et al. 2023): optional, after the core baselines and before VIP5, with a deadline."""
     clip = Path(data) / "features" / "clip_vitb32.npz"
     return Job(f"base-mgcn@{dataset}", [py, "scripts/run_baseline.py", "--method", "mgcn", "--data", data, "--out-root", out_root],
-               "gpu", 6.0, [clip], Path(out_root) / dataset / "base-mgcn_s42_random49" / "metrics.json",
+               "gpu", 6.0, [clip, Path(data) / "features" / "text_minilm.npz"],
+               Path(out_root) / dataset / "base-mgcn_s42_random49" / "metrics.json",
                Path(out_root) / "logs" / f"{dataset}_base-mgcn.log", tier=1, deadline=deadline)
 
 
@@ -130,7 +132,7 @@ def build_plan(plans, a) -> List[Job]:
     if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py, ex)
     if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py, ex)
     if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
-    if "mgcn" in plans: jobs.append(mgcn_job(a.data, a.out_root, py, "beauty", parse_deadline(getattr(a, "mgcn_deadline", "none"))))
+    if "baselines" in plans or "mgcn" in plans: jobs.append(mgcn_job(a.data, a.out_root, py, "beauty", parse_deadline(getattr(a, "mgcn_deadline", "none"))))
     if "vip5" in plans: jobs.append(vip5_job(a.data, a.out_root, a.vip5_python, "beauty"))
     seen, uniq = set(), []
     for j in jobs:                                   # drop duplicates if plans overlap (keep first occurrence)

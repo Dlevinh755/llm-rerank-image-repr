@@ -4,6 +4,7 @@ Usage:
   python scripts/build_features.py --data data/processed/beauty --caption
   python scripts/build_features.py --data data/processed/beauty --viu structured   # raw -> then scripts/derive_viu.py
   python scripts/build_features.py --data data/processed/beauty --viu sentence_v1
+  python scripts/build_features.py --data data/processed/beauty --text-emb       # all-MiniLM-L6-v2, MGCN baseline only
 Everything is keyed by asin and resumable. Aborts (instead of silently shrinking the item set)
 if any item has no valid image."""
 import argparse, json, sys
@@ -17,6 +18,7 @@ def main():
     ap.add_argument("--images", action="store_true")
     ap.add_argument("--caption", action="store_true")
     ap.add_argument("--clip", action="store_true", help="CLIP ViT-B/32 embeddings for the VBPR/MMGCN baselines")
+    ap.add_argument("--text-emb", action="store_true", help="all-MiniLM-L6-v2 item-text embeddings (MGCN baseline)")
     ap.add_argument("--viu", default=None, help="VIU prompt name (see features/viu.py PROMPTS)")
     ap.add_argument("--batch-size", type=int, default=None)
     a = ap.parse_args()
@@ -55,6 +57,10 @@ def main():
         from llm_rerank.features.clip_embed import build_clip
         paths()                                            # aborts if any image is missing
         build_clip(items, img_dir, fdir / "clip_vitb32.npz")
+    if a.text_emb:
+        from llm_rerank.features.text_emb import MODEL as TXT_MODEL, build_text_emb
+        build_text_emb(items, fdir / "text_minilm.npz")
+        record_env("text_minilm", TXT_MODEL)
     if a.viu:
         from llm_rerank.features.viu import generate_viu
         validator = None

@@ -46,12 +46,15 @@ def val_recall(model, train_seqs, val_gt, users: List[int], device, k=10, bs=512
 
 
 def train_bpr(model, train_seqs, val_gt, n_items: int, exclude: Dict[int, set], seed: int, device,
-              lr=1e-3, epochs=100, patience=10, batch_size=512, reg=1e-4, log=print) -> dict:
+              lr=1e-3, epochs=100, patience=10, batch_size=512, reg=1e-4, log=print, max_seconds=None) -> dict:
+    """max_seconds: hard wall-clock budget; when exceeded training stops after the current epoch, the best checkpoint
+    so far is restored and the result carries timed_out=True (the caller must report it)."""
     rng = np.random.default_rng(seed)
     users, pos = make_pairs(train_seqs)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     vu = sorted(u for u in val_gt if val_gt[u] and train_seqs.get(u))
     best, best_state, best_ep, bad, hist = -1.0, None, 0, 0, []
+    timed_out = False
     t0 = time.perf_counter()
     for ep in range(epochs):
         model.train()
@@ -78,5 +81,10 @@ def train_bpr(model, train_seqs, val_gt, n_items: int, exclude: Dict[int, set], 
             bad += 1
             if bad >= patience:
                 break
+        if max_seconds is not None and time.perf_counter() - t0 > max_seconds:
+            timed_out = True
+            log(f"TIME LIMIT {max_seconds:.0f} s exceeded after epoch {ep + 1}: stopping (best epoch {best_ep})")
+            break
     model.load_state_dict(best_state)
-    return {"best_epoch": best_ep, "best_val_recall@10": best, "train_seconds": time.perf_counter() - t0, "log": hist}
+    return {"best_epoch": best_ep, "best_val_recall@10": best, "train_seconds": time.perf_counter() - t0,
+            "epochs_run": len(hist), "timed_out": timed_out, "log": hist}

@@ -13,3 +13,4 @@ tqdm
 pytest
 open_clip_torch   # CLIP ViT-B/32 for the VBPR/MMGCN baselines
 huggingface_hub>=0.25   # scripts/hf_sync.py (long-term storage), upload_large_folder
+sentence-transformers   # all-MiniLM-L6-v2 text features for the MGCN baseline

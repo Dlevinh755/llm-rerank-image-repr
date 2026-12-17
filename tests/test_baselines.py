@@ -121,3 +121,40 @@ def test_mgcn_trains_with_shared_bpr_and_restores_best():
     info = train_bpr(m, train, val, I, exclude, 42, torch.device("cpu"), epochs=3, patience=5, batch_size=16,
                      log=lambda *_: None)
     assert 1 <= info["best_epoch"] <= 3 and len(info["log"]) == 3
+
+
+def test_mgcn_loss_decreases_on_fixed_batch():
+    import torch
+    m, train, U, I = _tiny_mgcn(2)
+    torch.manual_seed(0)
+    u, p, n = torch.tensor([0, 1, 2, 3]), torch.tensor([1, 2, 3, 4]), torch.tensor([10, 11, 12, 13])
+    opt = torch.optim.Adam(m.parameters(), lr=1e-2)
+    first = None
+    for _ in range(30):
+        loss = m.bpr_loss(u, p, n)
+        opt.zero_grad(); loss.backward(); opt.step()
+        first = first if first is not None else loss.item()
+    assert loss.item() < 0.8 * first
+
+
+def test_val_recall_masks_history_items():
+    import torch
+    from llm_rerank.baselines.common import val_recall
+
+    class Fixed(torch.nn.Module):          # scores item0 highest, then item1, ...
+        def all_scores(self, users):
+            return torch.arange(20, 0, -1, dtype=torch.float).repeat(len(users), 1)
+    train = {1: list(range(1, 11))}       # items 1..10 = the 10 best-scored ones, all in the history
+    assert val_recall(Fixed(), train, {1: [11]}, [1], torch.device("cpu")) == 1.0   # unmasked it would be 0
+    assert val_recall(Fixed(), train, {1: [5]}, [1], torch.device("cpu")) == 0.0    # a history item never counts
+
+
+def test_train_bpr_time_limit():
+    import torch
+    from llm_rerank.baselines.common import train_bpr
+    m, train, U, I = _tiny_mgcn(3)
+    val = {u: [next(i for i in range(1, I + 1) if i not in train[u])] for u in train}
+    exclude = {u: set(train[u]) | set(val[u]) for u in train}
+    info = train_bpr(m, train, val, I, exclude, 42, torch.device("cpu"), epochs=50, patience=50, batch_size=16,
+                     log=lambda *_: None, max_seconds=0.0)
+    assert info["timed_out"] and info["epochs_run"] == 1 and info["best_epoch"] == 1
