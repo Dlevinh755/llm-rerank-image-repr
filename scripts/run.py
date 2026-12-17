@@ -98,10 +98,12 @@ def main():
     scores, secs = score_examples(model, tok, ex, label_ids, cfg.score.batch_tokens)
     ranks = [rank_of_target(s, r["target_pos"]) for s, r in zip(scores, rows)]
     with open(out / "rankings.jsonl", "w") as f:
-        for r, s, k in zip(rows, scores, ranks):
+        for r, s, k, e in zip(rows, scores, ranks, ex):
+            assert e["user_id"] == r["user_id"]
             f.write(json.dumps({"user_id": r["user_id"], "candidates": r["candidates"],
                                 "scores": [round(float(x), 5) for x in s], "target": r["target"],
-                                "target_pos": r["target_pos"], "rank": k}) + "\n")
+                                "target_pos": r["target_pos"], "rank": k,
+                                "prompt_tokens": len(e["ids"])}) + "\n")     # E1-len (scripts/analyze_length.py)
     m = metrics_from_ranks(ranks)
     m.update({"n_users": len(rows), "candidates": cfg.candidates, "mode": cfg.mode,
               "size": cfg.size, "seed": cfg.seed, "dataset": cfg.dataset,
