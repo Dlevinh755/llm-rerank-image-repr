@@ -115,8 +115,29 @@ def test_concurrency_recorded_from_queue_state(tmp_path, monkeypatch):
     assert mon.stop()["concurrent_gpu_jobs"] == 2                     # max over the run, not the last value
 
 
-def test_vip5_is_last(monkeypatch):
+def test_optional_tiers_mgcn_then_vip5(tmp_path):
     q = load_queue()
-    jobs = q.build_plan(["baselines", "vip5"], _args())
-    v = next(j for j in jobs if "vip5" in j.name)
-    assert v.last and not any(j.last for j in jobs if j is not v)
+    jobs = q.build_plan(["baselines", "mgcn", "vip5"], _args(mgcn_deadline="2026-12-21T23:59:59+07:00"))
+    tiers = {j.name.split("@")[0]: j.tier for j in jobs}
+    assert tiers["base-mgcn"] == 1 and tiers["base-vip5"] == 2 and tiers["base-mmgcn"] == 0
+    mg = next(j for j in jobs if j.name.startswith("base-mgcn"))
+    vp = next(j for j in jobs if j.name.startswith("base-vip5"))
+    core = next(j for j in jobs if j.name.startswith("base-random"))          # no deps -> runnable
+    assert q.lower_tier_busy(mg, [], [core, vp])                               # core job still runnable
+    assert not q.lower_tier_busy(mg, [], [vp])                                 # only higher tier left
+    assert q.lower_tier_busy(vp, [mg], [])                                     # VIP5 waits for MGCN to finish
+    blocked = q.Job("e5", [], "gpu", 1.0, [tmp_path / "never"])
+    assert not q.lower_tier_busy(mg, [], [blocked])                            # blocked core job does not hold MGCN
+
+
+def test_mgcn_deadline():
+    from datetime import datetime, timezone
+    q = load_queue()
+    d = q.parse_deadline("2026-12-21T23:59:59+07:00")
+    assert d.astimezone(timezone.utc).isoformat().startswith("2026-12-21T16:59:59")
+    assert not q.past(d, datetime(2026, 12, 21, 16, 0, tzinfo=timezone.utc))
+    assert q.past(d, datetime(2026, 12, 21, 17, 0, tzinfo=timezone.utc))
+    assert q.parse_deadline("none") is None and not q.past(None)
+    import pytest
+    with pytest.raises(ValueError):
+        q.parse_deadline("2026-12-21T23:59:59")                               # offset required

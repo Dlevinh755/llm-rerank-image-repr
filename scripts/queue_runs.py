@@ -3,7 +3,7 @@ Why: a small model does not saturate an H100, and baselines/CPU work can overlap
 Safety: seeds are fixed per process; concurrency does not change what a run computes (bf16 kernels may differ
 in the last bits). Checkpointing: run.py skips training when the adapter exists, finished runs have metrics.json.
 
-Plans (combine freely):  e1  e2  e3  e4  e5  sports  baselines  vip5
+Plans (combine freely):  e1  e2  e3  e4  e5  sports  baselines  mgcn  vip5
   python scripts/queue_runs.py --plan e1 --workers 2 --dry-run
   python scripts/queue_runs.py --plan e1 e5 baselines --workers 3 --cpu-workers 2
 VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); without it conservative guesses are used
@@ -11,6 +11,9 @@ VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); wit
     est <= min(total - sum(est of running jobs), total - used_now) - safety,
 or when no GPU job is running (so an over-estimated job can never block the queue forever).
 E5 (lrurec50) jobs wait until the matching random49 adapter exists.
+Optional baselines run in tiers after everything else: MGCN (tier 1) once no core job is running or runnable, then VIP5
+(tier 2). MGCN has a deadline (--mgcn-deadline, default 2026-12-21 23:59 Vietnam time): not started after it, and
+killed if still running at it; it is then reported as "dropped (deadline)" and left out of Table 5.
 Efficiency (R7): LLM runs are EXCLUSIVE by default - an LLM job only starts on an empty GPU and nothing else is put
 on the GPU while it runs, so its timings/VRAM are clean. GPU baselines may share the GPU with each other; CPU jobs
 (Random, Popularity) run alongside anything. --parallel-llm lifts this (faster, but efficiency numbers become shared:
@@ -20,6 +23,7 @@ ones); a failing backup is logged and never stops the queue. Progress (launch / 
 appended live to outputs/logs/queue_progress.log. Jobs whose dependency can never appear
 (e.g. its training job failed) are reported and skipped when nothing else can progress."""
 import argparse, json, os, shlex, subprocess, sys, time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
@@ -45,7 +49,8 @@ class Job:
     done: Optional[Path] = None          # <run_dir>/metrics.json
     log: Optional[Path] = None
     exclusive: bool = False              # GPU job that must be alone on the GPU (LLM runs, for clean efficiency)
-    last: bool = False                   # starts only when every other job is finished or blocked (VIP5: optional)
+    tier: int = 0                        # optional jobs: 1 = MGCN, 2 = VIP5; a tier starts only when no lower tier can run
+    deadline: Optional[datetime] = None  # optional job not started after it, killed if still running at it
     proc: Optional[subprocess.Popen] = None
     t0: float = 0.0
 
@@ -90,11 +95,28 @@ def baseline_jobs(data, out_root, py, vip5_py, dataset) -> List[Job]:
             j("vbpr", "gpu", 4, [clip]), j("mmgcn", "gpu", 6, [clip])]
 
 
+def mgcn_job(data, out_root, py, dataset, deadline) -> Job:
+    """MGCN (Yu et al. 2023): optional, after the core baselines and before VIP5, with a deadline."""
+    clip = Path(data) / "features" / "clip_vitb32.npz"
+    return Job(f"base-mgcn@{dataset}", [py, "scripts/run_baseline.py", "--method", "mgcn", "--data", data, "--out-root", out_root],
+               "gpu", 6.0, [clip], Path(out_root) / dataset / "base-mgcn_s42_random49" / "metrics.json",
+               Path(out_root) / "logs" / f"{dataset}_base-mgcn.log", tier=1, deadline=deadline)
+
+
+def parse_deadline(s: str) -> Optional[datetime]:
+    if not s or s.lower() == "none":
+        return None
+    d = datetime.fromisoformat(s)
+    if d.tzinfo is None:
+        raise ValueError("deadline needs a UTC offset, e.g. 2026-12-21T23:59:59+07:00")
+    return d
+
+
 def vip5_job(data, out_root, vip5_py, dataset) -> Job:
     clip = Path(data) / "features" / "clip_vitb32.npz"
     return Job(f"base-vip5@{dataset}", [vip5_py, "scripts/run_vip5.py", "--data", data, "--out-root", out_root], "gpu", 30.0,
                [clip], Path(out_root) / dataset / "base-vip5_s42_random49" / "metrics.json",
-               Path(out_root) / "logs" / f"{dataset}_base-vip5.log", last=True)
+               Path(out_root) / "logs" / f"{dataset}_base-vip5.log", tier=2)
 
 
 def build_plan(plans, a) -> List[Job]:
@@ -108,12 +130,26 @@ def build_plan(plans, a) -> List[Job]:
     if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py, ex)
     if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py, ex)
     if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
+    if "mgcn" in plans: jobs.append(mgcn_job(a.data, a.out_root, py, "beauty", parse_deadline(getattr(a, "mgcn_deadline", "none"))))
     if "vip5" in plans: jobs.append(vip5_job(a.data, a.out_root, a.vip5_python, "beauty"))
     seen, uniq = set(), []
     for j in jobs:                                   # drop duplicates if plans overlap (keep first occurrence)
         if j.name not in seen:
             seen.add(j.name); uniq.append(j)
     return uniq
+
+
+def runnable(j: Job) -> bool:
+    return all(d.exists() for d in j.depends)
+
+
+def lower_tier_busy(j: Job, running: List[Job], pending: List[Job]) -> bool:
+    """True while any job of a lower tier is running or could start now."""
+    return any(r.tier < j.tier for r in running) or any(p.tier < j.tier and runnable(p) for p in pending)
+
+
+def past(deadline: Optional[datetime], now: Optional[datetime] = None) -> bool:
+    return deadline is not None and (now or datetime.now(timezone.utc)) >= deadline
 
 
 def write_state(path: Path, running: List[Job]):
@@ -183,7 +219,7 @@ def can_launch(job: Job, running: List[Job], a) -> bool:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e2", "e3", "e4", "e5", "sports", "baselines", "vip5"])
+    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e2", "e3", "e4", "e5", "sports", "baselines", "mgcn", "vip5"])
     ap.add_argument("--workers", type=int, default=2, help="max concurrent GPU jobs")
     ap.add_argument("--cpu-workers", type=int, default=2)
     ap.add_argument("--safety-gb", type=float, default=4.0)
@@ -195,6 +231,8 @@ def main():
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--force", action="store_true", help="rerun jobs that already have metrics.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--mgcn-deadline", default="2026-12-21T23:59:59+07:00",
+                    help='ISO time with offset after which MGCN is dropped; "none" = no deadline')
     ap.add_argument("--parallel-llm", action="store_true",
                     help="let LLM runs share the GPU (faster; efficiency numbers are then NOT clean)")
     ap.add_argument("--backup-cmd", default=None,
@@ -204,7 +242,8 @@ def main():
     if a.dry_run:
         for j in jobs:
             state = "DONE" if (j.done and j.done.exists() and not a.force) else "todo"
-            print(f"[{state}] {j.lane:3}{' excl' if j.exclusive else '     '} est {j.est_gb:5.1f} GB  {j.name}  deps={[str(d) for d in j.depends]}")
+            extra = (f" tier={j.tier}" if j.tier else "") + (f" deadline={j.deadline.isoformat()}" if j.deadline else "")
+            print(f"[{state}] {j.lane:3}{' excl' if j.exclusive else '     '} est {j.est_gb:5.1f} GB  {j.name}{extra}  deps={[str(d) for d in j.depends]}")
             if a.backup_cmd:
                 print(f"        backup after: {backup_command(a.backup_cmd, j)}")
         return
@@ -218,6 +257,16 @@ def main():
     try:
         while pending or running:
             for j in list(running):
+                if past(j.deadline) and j.proc.poll() is None:
+                    j.proc.terminate()
+                    try:
+                        j.proc.wait(timeout=60)
+                    except subprocess.TimeoutExpired:
+                        j.proc.kill()
+                    running.remove(j); write_state(state, running)
+                    results[j.name] = {"rc": "dropped (deadline, killed)", "minutes": round((time.time() - j.t0) / 60, 1)}
+                    log(f"DROPPED {j.name}: still running at its deadline {j.deadline.isoformat()} -> killed, not in Table 5")
+                    continue
                 rc = j.proc.poll()
                 if rc is not None:
                     running.remove(j); write_state(state, running)
@@ -229,10 +278,13 @@ def main():
                 if j.done and j.done.exists() and not a.force:
                     pending.remove(j); results[j.name] = {"rc": "skipped (already done)", "minutes": 0}
                     log(f"skip {j.name} (metrics.json exists)"); continue
-                if not all(d.exists() for d in j.depends):
+                if past(j.deadline):
+                    pending.remove(j); results[j.name] = {"rc": "dropped (deadline)", "minutes": 0}
+                    log(f"DROPPED {j.name}: deadline {j.deadline.isoformat()} passed before it could start"); continue
+                if not runnable(j):
                     continue
-                if j.last and (running or any(not p.last and all(d.exists() for d in p.depends) for p in pending)):
-                    continue                         # VIP5 goes last: nothing else runnable may be waiting
+                if j.tier and lower_tier_busy(j, running, pending):
+                    continue                         # optional tiers wait: core jobs first, then MGCN, then VIP5
                 if j.lane == "gpu" and time.time() - last_gpu < a.stagger and any(r.lane == "gpu" for r in running):
                     continue
                 if can_launch(j, running, a):
@@ -243,8 +295,7 @@ def main():
                     j.t0 = time.time(); pending.remove(j); launched = True
                     if j.lane == "gpu": last_gpu = time.time()
                     log(f"launched {j.name} (est {j.est_gb} GB) -> {j.log}")
-            if not running and pending and not launched and not any(
-                    j.last and all(d.exists() for d in j.depends) for j in pending):
+            if not running and pending and not launched:
                 blocked = [j.name for j in pending]
                 log(f"NOTHING can progress (missing dependencies?): {blocked}")
                 for n in blocked:
@@ -256,7 +307,8 @@ def main():
         for j in running:
             j.proc.terminate()
     (Path(a.out_root) / "logs" / "queue_summary.json").write_text(json.dumps(results, indent=1))
-    bad = {k: v for k, v in results.items() if v["rc"] not in (0, "skipped (already done)")}
+    ok_rc = (0, "skipped (already done)", "dropped (deadline)", "dropped (deadline, killed)")   # dropping is planned
+    bad = {k: v for k, v in results.items() if v["rc"] not in ok_rc}
     log(f"queue done: {len(results) - len(bad)} ok/skipped, {len(bad)} problem(s): {list(bad)}")
     sys.exit(1 if bad else 0)
 
