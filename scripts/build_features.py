@@ -1,0 +1,57 @@
+"""Download images (needs network) and build BLIP2 captions / VIU on GPU.
+Usage:
+  python scripts/build_features.py --data data/processed/beauty --images        # download+verify
+  python scripts/build_features.py --data data/processed/beauty --caption
+  python scripts/build_features.py --data data/processed/beauty --viu structured   # raw -> then scripts/derive_viu.py
+  python scripts/build_features.py --data data/processed/beauty --viu sentence_v1
+Everything is keyed by asin and resumable. Aborts (instead of silently shrinking the item set)
+if any item has no valid image."""
+import argparse, json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--images", action="store_true")
+    ap.add_argument("--caption", action="store_true")
+    ap.add_argument("--viu", default=None, help="VIU prompt name (see features/viu.py PROMPTS)")
+    ap.add_argument("--batch-size", type=int, default=None)
+    a = ap.parse_args()
+    d = Path(a.data)
+    items = {int(k): v for k, v in json.loads((d / "items.json").read_text(encoding="utf-8")).items()}
+    img_dir, fdir = d / "images", d / "features"
+    fdir.mkdir(exist_ok=True)
+
+    def paths():
+        ok = {}
+        for it in items.values():
+            for p in img_dir.glob(it["asin"] + ".*"):
+                ok[it["asin"]] = str(p)
+        missing = [it["asin"] for it in items.values() if it["asin"] not in ok]
+        if missing:
+            sys.exit(f"{len(missing)} items have no valid image (e.g. {missing[:5]}). "
+                     "Decide how to handle them before continuing; the item set must not shrink silently.")
+        return ok
+
+    if a.images:
+        from mtap.features.images import download_all
+        ok = download_all(items, img_dir)
+        print(f"valid images: {len(ok)}/{len(items)}")
+    if a.caption:
+        from mtap.features.blip2_caption import generate_captions
+        generate_captions(paths(), fdir / "blip2_caption.json", batch_size=a.batch_size or 32)
+    if a.viu:
+        from mtap.features.viu import generate_viu
+        validator = None
+        out = fdir / f"viu_{a.viu}.json"
+        if a.viu == "structured":     # raw multi-line output; flattened later by scripts/derive_viu.py
+            from mtap.features.viu_structured import parse_structured
+            validator = lambda t: parse_structured(t) is not None
+            out = fdir / "viu_structured_raw.json"
+        generate_viu(paths(), out, a.viu, batch_size=a.batch_size or 8, validator=validator)
+
+
+if __name__ == "__main__":
+    main()
