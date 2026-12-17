@@ -1,0 +1,13 @@
+# Pin to the versions of the first successful run; the lines below are floors verified by the
+# first GPU session and MUST be replaced with exact versions from `pip freeze` after it (record in README).
+torch>=2.5
+transformers>=4.57.0      # Qwen3 + Qwen3-VL + logits_to_keep
+peft>=0.14
+accelerate>=1.0
+numpy
+pandas
+scipy
+pyyaml
+pillow
+tqdm
+pytest
