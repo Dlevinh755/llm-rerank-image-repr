@@ -75,7 +75,7 @@ Back up `outputs/` off the machine after every run; delete the Vast.ai instance 
    "Kaggle, Tesla P100 16 GB, Python 3.10"). Defaults = old repo: lr 5e-4, batch 16, cosine, warmup 10,
    weight decay 0.1, LoRA r8/alpha16/dropout .05 on q,k,v,o, 1 epoch. Note the old runs were 4-bit/fp16 on a P100;
    the rerun is bf16 LoRA on an H100, so absolute numbers can move. State this in the revised paper.
-3. Repo name: `llm-rerank-image-repr` (decided 2026-12-18). Visibility still open (suggested: private until acceptance); no remote, no commits yet.
+3. Repo name: `llm-rerank-image-repr` (decided 2026-12-18). Remote: github.com/Dlevinh755/llm-rerank-image-repr (pushed 2026-12-18); visibility is the owner's choice (suggested: private until acceptance).
 4. Table 5: the SIGMA row is below the random level on the same protocol (Beauty R@10 0.118, Sports R@10 0.038, R@20 0.0604;
    random over 50 candidates gives R@10 ~0.20, R@20 ~0.40), so it was probably scored under a different protocol.
    Either re-score it on the same 50 candidates or drop it. VBPR/MGCN/VIP5 numbers are not reproducible from this repo.
