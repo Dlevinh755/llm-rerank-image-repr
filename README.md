@@ -29,16 +29,27 @@ tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggr
 * NAME: Table 5 says "MGCN [35]" (Yu et al., ACM MM 2023) but the old repo implemented **MMGCN** (Wei et al., 2019).
   Code, tables and this README say "MMGCN" for it. **To do in the paper (by hand, still required even with MGCN added):**
   rename that row to MMGCN and cite Wei et al. 2019 for it.
-* **MGCN** (Yu et al., ACM MM 2023; added 2026-12-18, **optional**): `src/llm_rerank/baselines/mgcn.py`, re-implemented from the
-  official code (github.com/demonph10/MGCN): purifier gates, LightGCN behaviour view (2 layers), kNN-10 item-item views per
-  modality (1 layer), attention fuser with preference gates, BPR + InfoNCE (tau 0.2). Official model defaults (dim 64,
-  reg 1e-4) with cl weight fixed at 0.01 (official grid 0.001/0.01/0.1, not searched); CLIP image+text features and the shared
-  training protocol (batch 512, val Recall@10, patience 10, <= 100 epochs), not the official 4096/384-d features, batch 2048,
-  Recall@20, 1000 epochs. `run_baseline.py --method mgcn`. In the queue (`--plan mgcn`) it runs after all core jobs and before
-  VIP5; **deadline 2026-12-21 23:59 (Vietnam time)** (`--mgcn-deadline`): not started after it, killed if still running, and
-  then left out of Table 5. If it finishes, Table 5 gets a separate MGCN row citing Yu et al. 2023.
-* Table 5 scope: Random, Popularity, LRURec, VBPR, MMGCN (all on `test_random49`), plus the optional MGCN (deadline 21/12)
-  and VIP5 if time allows, in that order.
+* **MGCN** (Yu et al., ACM MM 2023; added 2026-12-18, **optional**): `src/llm_rerank/baselines/mgcn.py`.
+  Source: the authors' repo github.com/demonph10/MGCN (linked from arXiv 2308.03588). That repo has **no LICENSE file**
+  (README: academic research use only), so no code is copied: the model is **rewritten** from the paper and the official
+  `src/models/mgcn.py` (structure, layer counts and defaults kept). Purifier gates, LightGCN behaviour view (2 layers),
+  kNN-10 cosine item-item views per modality (1 layer), attention fuser + preference gates, BPR + InfoNCE (tau 0.2);
+  dim 64, reg 1e-4, cl weight 0.01 (official grid 0.001/0.01/0.1, not searched).
+  Features: image = CLIP ViT-B/32 (same as VBPR/MMGCN; the MGCN paper used different, 4096-d image features);
+  text = `all-MiniLM-L6-v2` (384-d) on the LLM's 256-char item text (`build_features.py --text-emb` ->
+  `features/text_minilm.npz`). The encoder is the one of MMRec's feature pipeline that MGCN builds on; MGCN's README does not
+  name its encoder, so this is the closest documented choice, recorded in `efficiency.json` (`text_features`).
+  Training: shared protocol (train items only, val for early stopping, deep-copied best checkpoint, negatives outside the
+  user's set), batch 512, lr 1e-3, patience 10, **<= 200 epochs and a hard 30-minute budget** (stops and reports
+  `timed_out`); it prints train time, best epoch and val Recall@10. CPU or Kaggle also work if the H100 is busy.
+  Sanity gate: the lower 95% bootstrap bound of test Recall@10 must be above random (0.20); otherwise `sanity_pass=false`,
+  it is treated as a bug and `aggregate_baselines.py` leaves it out of Table 5.
+  Queue: part of plan `baselines`, after every core job (never next to an LLM run) and before VIP5; **deadline 2026-12-21
+  23:59 Vietnam time** (`--mgcn-deadline`). Drop rule: if MGCN has no result passing the sanity gate by the end of
+  2026-12-21, it is removed from Table 5 (MMGCN stays) and the reason is written here.
+* Table 5: Random, Popularity, LRURec, VBPR, MMGCN, MGCN (if done by 21/12 and sane), VIP5 (if time allows), all on
+  `test_random49`. **Paper notes (you edit the paper):** the old "MGCN [35]" row was MMGCN: rename it and cite Wei et al. 2019;
+  keep the Yu et al. 2023 citation only if the new MGCN row is in; state why SIGMA was removed.
 * **VIP5** (decided 2026-12-18: rerun; **optional**, last in the queue - `queue_runs.py` starts it only after the core jobs
   and MGCN. If the GPU time runs out it is dropped from Table 5 and the paper says why: the old VIP5 numbers come from code with
   the 5 bugs below and cannot be reused): `src/llm_rerank/baselines/vip5/` (model vendored from the old repo, i.e. from the original
@@ -133,7 +144,8 @@ python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ cap
 #   G6 passes when the run finishes without error AND Recall@10 >= 0.25 on the 200 users (chance = 0.20);
 #   run.py prints 'G6: PASS|FAIL' and exits 1 on FAIL.
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 + lrurec_model.pt (before the LRURec baseline)
-python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
+python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN/MGCN
+python scripts/build_features.py --data data/processed/beauty --text-emb   # all-MiniLM-L6-v2 text for MGCN
 python scripts/hf_sync.py push --stage candidates; python scripts/hf_sync.py push --stage features
 for m in random popularity lrurec vbpr mmgcn: python scripts/run_baseline.py --method $m   # then aggregate_baselines.py
 # optional, before VIP5, only until 2026-12-21: python scripts/run_baseline.py --method mgcn
