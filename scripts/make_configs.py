@@ -1,6 +1,8 @@
 """Generate one YAML per run into configs/. Matrix: E1 (3 sizes x 3 modes, Beauty, random49),
-E5 (lrurec50, default 1.7B), Sports (0.6B x 3 modes). E3 = the two non-main VIU variants. E2/E4 configs are NOT generated
-until their exact definitions are confirmed (see README 'Open questions').
+E5 (lrurec50, default 1.7B), Sports (0.6B x 3 modes). E3 = the two non-main VIU variants.
+E2 (R3, prompt length): 0.6B viu (main VD) with image_max_chars = mean BLIP2 caption length in characters, computed from
+   data/processed/beauty/features/blip2_caption.json at generation time (skipped with a message until captions exist).
+E4 (item format): 0.6B viu (main VD) with item_format "fields".
 --main-viu auto (default) reads the main VD from outputs/g3_beauty.json (scripts/prompt_report.py, README "Main VD rule");
 pass structured / structured_reduced explicitly only to regenerate configs before G3 has been run.
 Usage: python scripts/make_configs.py [--main-viu auto|structured|structured_reduced]"""
@@ -12,6 +14,7 @@ VIU_ALL = ("structured", "structured_reduced", "sentence_v1")
 ap = argparse.ArgumentParser()
 ap.add_argument("--main-viu", default="auto", choices=["auto", "structured", "structured_reduced"])
 ap.add_argument("--g3", default="outputs/g3_beauty.json")
+ap.add_argument("--captions", default="data/processed/beauty/features/blip2_caption.json")
 A = ap.parse_args()
 G3 = json.loads(Path(A.g3).read_text()) if Path(A.g3).exists() else None
 if A.main_viu == "auto":
@@ -52,6 +55,18 @@ for v in (x for x in VIU_ALL if x != MAIN):      # E3: the two non-main variants
     if v in E3_LEN:                               # too long for 6144: raise the limit, never truncate
         d["train"] = {"max_seq_length": int(E3_LEN[v])}
     write(f"beauty_0.6B_viu_random49_{v}", d)
+for f in list(Path("configs").glob("e2_*.yaml")) + list(Path("configs").glob("e4_*.yaml")):
+    f.unlink()
+if Path(A.captions).exists():                     # E2: VIU cut to the mean caption length (characters)
+    caps = json.loads(Path(A.captions).read_text(encoding="utf-8"))
+    mean_chars = int(round(sum(len(str(c).strip()) for c in caps.values()) / len(caps)))
+    d = base("beauty", "0.6B", "viu"); d["image_max_chars"] = mean_chars; d["tag"] = "viu-len-matched"
+    write("e2_beauty_0.6B_viu_random49_len-matched", d)
+    print(f"E2: image_max_chars = {mean_chars} (mean of {len(caps)} BLIP2 captions)")
+else:
+    print(f"E2 skipped: {A.captions} not found (generate captions, then rerun make_configs)")
+d = base("beauty", "0.6B", "viu"); d["item_format"] = "fields"; d["tag"] = "viu-fields"   # E4
+write("e4_beauty_0.6B_viu_random49_fields", d)
 for m in MODES:                                   # smoke test (G6): ~200 users
     d = base("beauty", "0.6B", m); d["limit_users"] = 200; d["tag"] = "smoke"
     write(f"smoke_beauty_0.6B_{m}", d)

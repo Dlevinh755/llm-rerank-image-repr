@@ -102,6 +102,8 @@ python scripts/build_features.py --data data/processed/beauty --viu sentence_v1 
 python scripts/prompt_report.py --data data/processed/beauty --viu-versions structured structured_reduced sentence_v1
 #   G3: exit code 0 + 'G3: PASS' only if every mode builds (no missing file) and max tokens < 6144
 #   it prints 'Main VD: <version>' and writes outputs/g3_beauty.json; then: python scripts/make_configs.py --main-viu auto
+python scripts/make_configs.py --main-viu auto        # after captions exist: also writes the E2 config
+python scripts/prompt_report.py --configs configs/e2_*.yaml configs/e4_*.yaml configs/beauty_0.6B_viu_random49_*.yaml   # G3 for E2/E3/E4
 python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ caption, viu)
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
@@ -135,7 +137,11 @@ Back up `outputs/` off the machine after every run; delete the Vast.ai instance 
 4. Table 5 baselines: **decided to rerun them on the new candidates** (code written for Random, Popularity, LRURec, VBPR, MMGCN).
    VIP5: **decided to rerun** (code written, see Baselines). Open: SIGMA - not in the old repo; needs the official code
    (Mamba kernels) or must be dropped. Its old numbers are below random, so do not reuse them.
-5. E2/E3/E4 definitions beyond the one-line spec: only hooks exist (`image_max_chars`, `item_format`); no ablation configs.
+5. E2/E4 (defined 2026-12-18 from the code review; confirm they match what the reviewers asked):
+   E2 (R3, prompt length) = 0.6B, main VD cut at a word boundary to `image_max_chars` = mean BLIP2 caption length in characters
+   (computed by `make_configs.py` once `blip2_caption.json` exists; config `e2_beauty_0.6B_viu_random49_len-matched`, tag
+   `viu-len-matched`). E4 (item format) = 0.6B, main VD, `item_format: fields` (`e4_..._fields`, tag `viu-fields`).
+   Both are compared with the E1 0.6B viu run: `aggregate_variants.py --preset e2|e4` (E3: `--preset e3`).
 6. Sports: paper Table 1 gives 6,077 items / 10,217 users / 98,210 interactions (6-core, same filters assumed); a G1-style
    check is in `tests/test_candidates.py` (skipped until Sports is built). Raw files: `scripts/download_raw.py --dataset sports`.
 7. `requirements.txt` has version floors only; pin exact versions after the first GPU session.

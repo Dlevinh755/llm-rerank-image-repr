@@ -3,7 +3,7 @@ Why: a small model does not saturate an H100, and baselines/CPU work can overlap
 Safety: seeds are fixed per process; concurrency does not change what a run computes (bf16 kernels may differ
 in the last bits). Checkpointing: run.py skips training when the adapter exists, finished runs have metrics.json.
 
-Plans (combine freely):  e1  e3  e5  sports  baselines  vip5
+Plans (combine freely):  e1  e2  e3  e4  e5  sports  baselines  vip5
   python scripts/queue_runs.py --plan e1 --workers 2 --dry-run
   python scripts/queue_runs.py --plan e1 e5 baselines --workers 3 --cpu-workers 2
 VRAM estimates come from outputs/tuning/<size>.json (scripts/pilot_tune.py); without it conservative guesses are used
@@ -102,6 +102,8 @@ def build_plan(plans, a) -> List[Job]:
     jobs: List[Job] = []
     if "e1" in plans: jobs += llm_jobs(["beauty_*_random49.yaml"], a.out_root, py, ex)
     if "e3" in plans: jobs += llm_jobs(["beauty_0.6B_viu_random49_*.yaml"], a.out_root, py, ex)
+    if "e2" in plans: jobs += llm_jobs(["e2_*.yaml"], a.out_root, py, ex)
+    if "e4" in plans: jobs += llm_jobs(["e4_*.yaml"], a.out_root, py, ex)
     if "sports" in plans: jobs += llm_jobs(["sports_*_random49.yaml"], a.out_root, py, ex)
     if "e5" in plans: jobs += llm_jobs(["beauty_*_lrurec50.yaml"], a.out_root, py, ex)
     if "baselines" in plans: jobs += baseline_jobs(a.data, a.out_root, py, a.vip5_python, "beauty")
@@ -180,7 +182,7 @@ def can_launch(job: Job, running: List[Job], a) -> bool:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e3", "e5", "sports", "baselines", "vip5"])
+    ap.add_argument("--plan", nargs="+", required=True, choices=["e1", "e2", "e3", "e4", "e5", "sports", "baselines", "vip5"])
     ap.add_argument("--workers", type=int, default=2, help="max concurrent GPU jobs")
     ap.add_argument("--cpu-workers", type=int, default=2)
     ap.add_argument("--safety-gb", type=float, default=4.0)

@@ -26,13 +26,21 @@ class PromptCfg:
     max_history: int = 5
 
 
+def truncate_words(s: str, n: int) -> str:
+    """E2 only: keep at most n characters, cutting at the last word boundary (no half words)."""
+    cut = s[:n]
+    if len(s) > n and not s[n].isspace() and " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    return cut.rstrip(" ,;:")
+
+
 def render_item(store, item_id: int, mode: str, cfg: PromptCfg) -> str:
     text = store.text(item_id)
     part = store.image_part(item_id, mode)
     if part is None:
         return text
     if cfg.image_max_chars is not None and len(part) > cfg.image_max_chars:
-        part = part[: cfg.image_max_chars].rstrip()
+        part = truncate_words(part, cfg.image_max_chars)
     if cfg.item_format == "inline":
         return f"{text} ({TAG[mode]}: {part})"
     if cfg.item_format == "fields":   # E4 variant: explicit fields
