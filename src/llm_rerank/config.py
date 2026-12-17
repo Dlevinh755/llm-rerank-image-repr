@@ -39,7 +39,7 @@ class RunCfg:
     mode: str = "text"             # text | caption | viu
     seed: int = 42
     candidates: str = "random49"   # random49 | lrurec50
-    viu_version: str = "paper"     # features/viu_<version>.json
+    viu_version: str = "structured"  # features/viu_<version>.json (main VD: see README "Main VD rule")
     item_format: str = "inline"
     image_max_chars: Optional[int] = None
     max_history: int = 5

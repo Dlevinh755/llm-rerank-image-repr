@@ -8,7 +8,7 @@ from llm_rerank.store import ItemStore
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/processed/beauty")
-    ap.add_argument("--viu-version", default="paper")
+    ap.add_argument("--viu-version", default="structured")
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--out", default="outputs/e8_manual_check.csv")
     a = ap.parse_args()

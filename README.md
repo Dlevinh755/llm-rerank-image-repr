@@ -95,7 +95,8 @@ python scripts/build_features.py --data data/processed/beauty --viu structured  
 python scripts/derive_viu.py --data data/processed/beauty                          # CPU: viu_structured(.json) + _reduced + report
 python scripts/build_features.py --data data/processed/beauty --viu sentence_v1     # E3 variant
 # (import_old_features.py is optional now: only a cross-check of the old Kaggle files)
-python scripts/prompt_report.py --data data/processed/beauty    # G3 (max < 6144)
+python scripts/prompt_report.py --data data/processed/beauty --viu-versions structured structured_reduced sentence_v1
+#   G3: exit code 0 + 'G3: PASS' only if every mode builds (no missing file) and max tokens < 6144
 python scripts/run.py --config configs/smoke_beauty_0.6B_text.yaml   # G6 (+ caption, viu)
 python scripts/build_lrurec_candidates.py                       # LRURec top-50 (CPU is fine)
 python scripts/build_features.py --data data/processed/beauty --clip       # CLIP for VBPR/MMGCN
