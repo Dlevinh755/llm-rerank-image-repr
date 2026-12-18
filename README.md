@@ -213,6 +213,14 @@ Inputs come from the H100 session via the private HF repo `Levinh755/llm-rerank-
   reduction filter). The effect is the same in all E1 runs. Not fixed, because a fix would change the VD inputs
   of finished runs.
 
+## Baseline audit: VIP5 and LRURec (CPU only, 2026-12-19)
+`scripts/check_vip5_lrurec.py` -> `results/baseline_audit/` (`audit.json`, write-up and paper/response text in
+`VIP5_LRURec_audit.md`). Result: no bug in VIP5 and no leakage in LRURec, so no rerun is needed.
+- VIP5's R@10 equal to Popularity's is a coincidence: the direct template has no history, so VIP5 learns mostly
+  item priors.
+- LRURec beats 4B Text by +0.029 R@10 (95% CI 0.013-0.046) and keeps that lead with only the last 5 history items.
+- LLM scores have many bf16 ties. Ties are broken by candidate position (unbiased); the tie bounds are in `audit.json`.
+
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
    regenerated with documented prompts (no reuse of the old Kaggle file): `sentence_v1` (old one-sentence prompt),
