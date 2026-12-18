@@ -220,6 +220,8 @@ Inputs come from the H100 session via the private HF repo `Levinh755/llm-rerank-
   item priors.
 - LRURec beats 4B Text by +0.029 R@10 (95% CI 0.013-0.046) and keeps that lead with only the last 5 history items.
 - LLM scores have many bf16 ties. Ties are broken by candidate position (unbiased); the tie bounds are in `audit.json`.
+- `reimplementation_vs_papers.md`: each baseline compared with its paper / official code. Deviations to state in
+  the paper: VBPR without bias terms; MMGCN add/sum/2 layers; VIP5 without P5 pretraining, multitask or adapters.
 
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
