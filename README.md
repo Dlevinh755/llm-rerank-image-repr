@@ -200,6 +200,19 @@ so a rerun can use `revision=<hash>`. CLIP (open_clip) weights are versioned by 
 Caveat accepted by the user: the public repo includes Amazon product images, raw review data and item text, which are
 not ours to redistribute; Hugging Face may take them down on a complaint. Keep a second copy of `images/` and `data/raw/`.
 
+## R7(e) / R7(h) (E8 and qualitative examples, CPU only, 2026-12-19)
+Inputs come from the H100 session via the private HF repo `Levinh755/llm-rerank-image-repr-artifacts`
+(`--repo` or `$HF_SYNC_REPO`). Results and paper/response text are in `results/r7/`:
+- `R7e_caption_viu_errors.md`: error audit of CAP / VIU / VD on 100 random Beauty items (seed 42); tables
+  `r7e_table.tex`, per-item ratings `r7e_annotations.csv`. The ratings were made by an LLM assistant; a
+  human spot check is still needed before the paper describes them as an author's annotation.
+  Scripts: `export_manual_check.py` -> `e8_sheet.py` -> `e8_summarize.py`.
+- `R7h_qualitative_examples.md`: 6 Beauty users chosen by a fixed rule plus seed 42 (`r7h_examples.py`),
+  table `r7h_table.tex`.
+- Finding: 25.7% of Beauty VD strings contain a leaked literal `- Unknown` (the claims placeholder passes the
+  reduction filter). The effect is the same in all E1 runs. Not fixed, because a fix would change the VD inputs
+  of finished runs.
+
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
    regenerated with documented prompts (no reuse of the old Kaggle file): `sentence_v1` (old one-sentence prompt),

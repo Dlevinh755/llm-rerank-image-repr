@@ -1,0 +1,73 @@
+{
+ "n_users": 3773,
+ "pool_sizes": {
+  "image-helps": 14,
+  "text-helps": 11
+ },
+ "picked": {
+  "image-helps": [
+   990,
+   1029,
+   2790
+  ],
+  "text-helps": [
+   272,
+   703,
+   3321
+  ]
+ },
+ "pattern_persists_at_larger_size": {
+  "1.7B": {
+   "image-helps": 1,
+   "text-helps": 0
+  },
+  "4B": {
+   "image-helps": 0,
+   "text-helps": 0
+  }
+ },
+ "rank_changes_vs_text": {
+  "0.6B_CAP_vs_Text": {
+   "better": 1497,
+   "tie": 982,
+   "worse": 1294,
+   "better_by_10+": 383,
+   "worse_by_10+": 287
+  },
+  "0.6B_VD_vs_Text": {
+   "better": 1476,
+   "tie": 1016,
+   "worse": 1281,
+   "better_by_10+": 384,
+   "worse_by_10+": 292
+  },
+  "1.7B_CAP_vs_Text": {
+   "better": 1315,
+   "tie": 1198,
+   "worse": 1260,
+   "better_by_10+": 242,
+   "worse_by_10+": 232
+  },
+  "1.7B_VD_vs_Text": {
+   "better": 1320,
+   "tie": 1088,
+   "worse": 1365,
+   "better_by_10+": 256,
+   "worse_by_10+": 295
+  },
+  "4B_CAP_vs_Text": {
+   "better": 1187,
+   "tie": 1417,
+   "worse": 1169,
+   "better_by_10+": 129,
+   "worse_by_10+": 95
+  },
+  "4B_VD_vs_Text": {
+   "better": 1148,
+   "tie": 1417,
+   "worse": 1208,
+   "better_by_10+": 107,
+   "worse_by_10+": 97
+  }
+ }
+}

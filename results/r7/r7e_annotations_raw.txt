@@ -1,0 +1,101 @@
+# idx | cap_sev | cap_types | cap_inf | viu_sev | viu_types:fields | note
+0|0||0|0||hair clips not recognisable from image; VIU claims '- Unknown' leak
+1|2|TYPE|1|1|TEXT:brand|CAP 'body wash' for a hair/silk serum; VIU brand 'silk' (BioSilk)
+2|0||1|0||
+3|1|ATTR|2|1|FAB:claims|CAP says two bottles of polish (bottle+jar); VIU claim 'Perfectly Polished' not on pack (pack says 'Patent Pending')
+4|2|FAB|2|0||CAP brand 'make up for ever' wrong (L'Oreal) and '010' invented; 
+5|1|TEXT|2|0||CAP 'project' for 'Protect'
+6|0||1|0||
+7|1|TYPE|1|1|TEXT:brand|CAP gel polish vs UV sealant; VIU brand 'ibcl' for ibd
+8|0||2|0||
+9|1|TYPE|1|0||CAP blush vs bronzer
+10|1|TYPE|1|1|TEXT:claims|CAP 'sun lotion' for self-tanner; VIU 'ULTRA DAILY INSTANT TAN' for 'ULTRA DARK INSTANT TINT'
+11|0||1|2|TYPE:category;TEXT:brand;FAB:size|VIU 'Hair care' for nail basecoat, brand ORIX (ORLY), size 2 fl oz (pack 0.6 fl oz)
+12|1|FAB|1|2|TYPE:category|CAP 'microfiber' not supported; VIU category 'Cleaning supplies' for facial cloths (type 'Wipes' right)
+13|0||1|0||
+14|0||1|1|TEXT:name;TEXT:brand|VIU 'CERAMIDES 600' (pack 350), brand 'sergenti' (sogenti)
+15|0||2|1|TEXT:name;FAB:size|VIU name garbled ('MOISTURIZES MOISTURE'), size 12 fl oz (product 8.5 fl oz)
+16|1|TYPE|1|0||CAP 'body lotion' for an eye roller
+17|1|ATTR|1|0||CAP three brushes, image shows four
+18|0||2|1|TEXT:claims|VIU claim 'MICROBLADDER...' garbled
+19|1|FAB|2|1|TEXT:brand;FAB:size|CAP '500ml' not on pack (8 fl oz); VIU brand 'Tekkai', size 12 fl oz
+20|1|ATTR|1|0||CAP white handle (black)
+21|0||2|1|FAB:size|VIU size 4 fl oz (6 oz)
+22|2|FAB|2|0||CAP 'mac studio fix powder blush' for NYX cream blush
+23|0||1|2|TYPE:type|VIU describes the prop lipstick tube, not the acrylic organizer
+24|1|TEXT|2|1|TEXT:name;TEXT:brand;TEXT:claims|CAP 'candy towels' (Comfy); VIU 'Comfy Toweis', claim 'LOVO LISINGO'
+25|0||1|2|FAB:brand|VIU brand 'Beauty Blender' for a Sigma brush
+26|0||1|1|TYPE:type|VIU 'Powder palette' for a cream concealer palette
+27|1|ATTR|1|0||CAP black plastic / white handle (handle is black)
+28|0||2|0||
+29|0||1|0||
+30|1|TYPE|2|0||CAP 'lotion' for glycerine
+31|0||2|1|FAB:size|VIU size 12 fl oz (28 oz)
+32|2|TYPE|1|0||CAP 'screwdriver' for a cuticle pusher
+33|1|FAB|1|0||CAP mentions nail polish remover, none visible
+34|0||0|2|FAB:brand;TYPE:type|VIU brand 'PEARL CITY COSMETICS' invented (Perfective Ceuticals), sunscreen called serum
+35|0||1|0||
+36|0||2|1|ATTR:container|VIU container 'Tube' for a box
+37|1|TEXT|2|0||CAP 'replenishing' for 'refreshing'
+38|0||1|0||
+39|0||1|0||
+40|1|ATTR|0|1|TEXT:brand|CAP 'pink liquid' (pink label, white lotion); VIU brand 'Knot Today' (Kinky-Curly)
+41|0||1|0||
+42|0||0|1|TEXT:brand|VIU brand 'ANNOA PURITY' (Ainhoa)
+43|1|ATTR|2|1|TEXT:name|CAP 'purple and gold'; VIU name 'Nail Cream' (Nail Lacquer)
+44|0||2|0||
+45|0||0|1|FAB:size|VIU size 8 FL OZ, pack reads ~5 fl oz
+46|1|TEXT|2|0||CAP 'spf 30' (pack SPF 45)
+47|0||1|2|TYPE:category|VIU category 'Art supplies' for nail-art brushes
+48|0||1|0||
+49|0||1|0||
+50|1|DEGEN|2|0||CAP degenerate repetition 'l'oreal paris l'oreal paris l'or', no product type
+51|1|TEXT|2|0||CAP brand 'positively phoenix' (Plumeria)
+52|2|TYPE|1|2|TYPE:type|both read the nail-tip display chart literally as a 'fan'
+53|1|ATTR|1|0||CAP 'white handle' (handle yellow)
+54|1|FAB|2|0||CAP 'for dry skin' not on pack
+55|2|TYPE;ATTR|1|2|TYPE:category;TYPE:type|nail-polish corrector pens: CAP 'four pens with ink' (five), VIU 'Art supplies / Marker'
+56|0||1|2|TYPE:category|VIU category 'Paint' for a gel-polish colour swatch
+57|1|TYPE|1|1|TYPE:type;TEXT:brand|hot-roller set: CAP 'hair dryer with four attachments', VIU 'curling iron with multiple barrels', brand 'infinity'
+58|0||2|0||
+59|0||2|1|TEXT:name;TEXT:size|VIU 'nail lacquer with hand sanitizer' (with hardeners), '14 mL e 5 fl oz'
+60|0||1|1|TEXT:claims|VIU claim 'Fades Pending' (Patent Pending)
+61|0||2|1|TYPE:type|VIU type 'Serum' for a two-product kit
+62|1|FAB|2|1|TEXT:name|CAP 'couture' invented; VIU 'SOO SET' (DUO SET)
+63|0||1|1|FAB:size|VIU size 1.5 oz / 42 g (0.53 oz / 15 g)
+64|1|DEGEN|1|1|TEXT:brand;FAB:size|CAP degenerate repetition of the brand; VIU brand 'babycare', size 12 oz (8 oz)
+65|0||2|0||
+66|0||2|0||
+67|0||2|1|FAB:size|VIU size 12 fl oz (6 fl oz)
+68|0||2|0||
+69|1|TYPE|2|0||CAP 'lotion' for a body wash
+70|0||2|0||
+71|0||2|0||
+72|1|FAB|1|0||CAP 'in the shape of an eye' (rectangular palette)
+73|0||1|1|TEXT:name|VIU name 'Eau de Toilette Body Oil' (Elasticity Belly Oil)
+74|0||1|1|TEXT:brand|VIU brand 'U.S. Beauty' (U-SPICY)
+75|0||1|0||
+76|0||2|0||
+77|0||2|1|ATTR:type|VIU 'Capsules' (pack says tablets)
+78|0||2|0||
+79|0||1|0||
+80|2|TYPE|0|2|TYPE:category;TYPE:type;TEXT:brand|hair-bleach kit read as 'amplified batteries' (CAP) and 'health supplement tablet, brand NUTRITANIC' (VIU)
+81|0||1|0||
+82|0||1|0||
+83|1|TYPE|1|0||CAP 'lip balm' for an eye pencil
+84|1|ATTR|1|0||CAP three sponges (four)
+85|1|FAB|2|1|TEXT:size|CAP 'deodorant' not on pack; VIU size 18 fl oz (16)
+86|1|TEXT|1|1|TEXT:name|CAP brand 'anina' (AINHOA); VIU 'Vanilla Cream' (Vitality)
+87|0||1|0||
+88|0||2|1|TYPE:type;TEXT:claims;FAB:claims|VIU type 'Serum' for a UV cream, claim 'SPF 15' (SPF 25), '24hr moisturization' not on pack
+89|0||1|0||
+90|0||2|0||
+91|0||0|0||
+92|0||2|1|TEXT:name;TEXT:size|VIU 'Organic' (Enriched), 250 ml (300 ml)
+93|1|TYPE;FAB|1|0||CAP 'moisturizing body lotion with aloe vera' for a pore scrub
+94|0||2|0||
+95|0||2|0||
+96|0||0|0||
+97|1|TYPE|1|0||CAP 'hair styling cream' for a serum
+98|0||1|0||
+99|1|FAB|1|0||CAP adds 'and conditioner'

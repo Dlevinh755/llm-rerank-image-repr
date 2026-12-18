@@ -1,0 +1,15 @@
+\begin{tabular}{lccc}
+\toprule
+Items with ... & CAP (BLIP2) & VIU (structured) & VD (reduced, used) \\
+\midrule
+any error & 41\% \scriptsize[32,51] & 42\% \scriptsize[33,52] & 39\% \scriptsize[30,49] \\
+a major error & 7\% \scriptsize[3,14] & 10\% \scriptsize[6,17] & 6\% \scriptsize[3,12] \\
+\midrule
+wrong product type / category & 15 & 13 & 9 \\
+wrong visual attribute (colour, count, container) & 9 & 2 & 2 \\
+misread printed text (brand, name, size, claim) & 6 & 24 & 24 \\
+fabricated detail (not in image, not true of the product) & 11 & 13 & 13 \\
+degenerate output (repetition, no content) & 2 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+% 100 random Beauty items (seed 42); rows 1-2: % of items, 95% Wilson CI; type rows: number of items with at least one error of that type (an item can have several).
