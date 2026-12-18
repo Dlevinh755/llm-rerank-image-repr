@@ -223,6 +223,13 @@ Inputs come from the H100 session via the private HF repo `Levinh755/llm-rerank-
 - `reimplementation_vs_papers.md`: each baseline compared with its paper / official code. Deviations to state in
   the paper: VBPR without bias terms; MMGCN add/sum/2 layers; VIP5 without P5 pretraining, multitask or adapters.
 
+## VIP5 following the paper (new variant, 2026-12-19; GPU run still to do)
+`scripts/run_vip5_paper.py` writes `base-vip5paper_s42_random49`. Recipe, deviations and runbook (about 2 H100-hours)
+are in `results/vip5_paper/README.md`. The recipe follows the official code: t5-small, frozen backbone, shared
+adapters (r=8), sequential + direct multitask, the same 50 candidates, prompt chosen on validation. The old
+direct-only run is kept and is now labelled "VIP5-direct (T5-base, no history)" in `aggregate_baselines.py`.
+Tests (VIP5 virtualenv): `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src python -m pytest tests/test_vip5_paper.py`.
+
 ## Open questions (spec section 11) - status after reading the paper (PDF, 19 pp.)
 1. VIU prompt: **resolved by decision (2026-12-18)** - the paper does not give it and the old structured prompt is lost, so VIU is
    regenerated with documented prompts (no reuse of the old Kaggle file): `sentence_v1` (old one-sentence prompt),

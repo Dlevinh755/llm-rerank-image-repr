@@ -15,7 +15,9 @@ COLS = ["Recall@1", "Recall@5", "Recall@10", "Recall@20", "NDCG@5", "NDCG@10", "
 # MMGCN = Wei et al. 2019. The paper's Table 5 says "MGCN [35]" (Yu et al. 2023) for what was actually MMGCN: rename it
 # to MMGCN and cite Wei 2019 in the paper. MGCN (Yu 2023) is now a separate, optional row. SIGMA is dropped (no code in the old repo, old numbers below random).
 NAME = {"random": "Random", "popularity": "Popularity", "lrurec": "LRURec", "vbpr": "VBPR", "mmgcn": "MMGCN",
-        "mgcn": "MGCN", "vip5": "VIP5"}           # MGCN = Yu et al. 2023 (optional; only if it finished by 2026-12-21)
+        "mgcn": "MGCN", "vip5": "VIP5-direct (T5-base, no history)",   # old direct-only variant
+        "vip5paper": "VIP5"}                      # paper-faithful variant (run_vip5_paper.py); pass --baselines ... vip5paper
+# MGCN = Yu et al. 2023 (optional; only if it finished by 2026-12-21)
 MODE = {"text": "Text", "caption": "CAP-BLIP2", "viu": "MLLM-VD"}
 
 
