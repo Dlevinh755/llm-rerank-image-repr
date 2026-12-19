@@ -1,0 +1,177 @@
+% Beauty, random49; cuts (5, 9)
+
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Recall@10} & \multicolumn{3}{c}{NDCG@10} \\
+Method & short (1510) & medium (1131) & long (1132) & short (1510) & medium (1131) & long (1132) \\
+\midrule
+LRURec & 0.7152 \scriptsize[0.6920,0.7371] & 0.7339 \scriptsize[0.7091,0.7586] & 0.7977 \scriptsize[0.7739,0.8198] & 0.5008 \scriptsize[0.4813,0.5203] & 0.5076 \scriptsize[0.4867,0.5283] & 0.5925 \scriptsize[0.5707,0.6141] \\
+MGCN & 0.6901 \scriptsize[0.6669,0.7132] & 0.6481 \scriptsize[0.6207,0.6764] & 0.6254 \scriptsize[0.5945,0.6528] & 0.4421 \scriptsize[0.4224,0.4600] & 0.3768 \scriptsize[0.3554,0.3978] & 0.3551 \scriptsize[0.3351,0.3737] \\
+VBPR (full) & 0.6192 \scriptsize[0.5934,0.6430] & 0.5942 \scriptsize[0.5668,0.6242] & 0.6157 \scriptsize[0.5866,0.6440] & 0.3816 \scriptsize[0.3627,0.3992] & 0.3557 \scriptsize[0.3343,0.3773] & 0.3628 \scriptsize[0.3423,0.3840] \\
+VBPR (no bias) & 0.6185 \scriptsize[0.5934,0.6417] & 0.5995 \scriptsize[0.5712,0.6278] & 0.6281 \scriptsize[0.5989,0.6555] & 0.3785 \scriptsize[0.3598,0.3962] & 0.3564 \scriptsize[0.3351,0.3777] & 0.3735 \scriptsize[0.3532,0.3946] \\
+Qwen3-0.6B Text & 0.5368 \scriptsize[0.5129,0.5624] & 0.5262 \scriptsize[0.4990,0.5548] & 0.5399 \scriptsize[0.5123,0.5692] & 0.3579 \scriptsize[0.3398,0.3785] & 0.3393 \scriptsize[0.3183,0.3620] & 0.3724 \scriptsize[0.3500,0.3966] \\
+Qwen3-0.6B CAP & 0.5502 \scriptsize[0.5264,0.5743] & 0.5482 \scriptsize[0.5185,0.5771] & 0.5491 \scriptsize[0.5206,0.5797] & 0.3652 \scriptsize[0.3468,0.3866] & 0.3556 \scriptsize[0.3339,0.3770] & 0.3807 \scriptsize[0.3571,0.4037] \\
+Qwen3-0.6B VD & 0.5450 \scriptsize[0.5199,0.5691] & 0.5390 \scriptsize[0.5104,0.5674] & 0.5408 \scriptsize[0.5147,0.5690] & 0.3686 \scriptsize[0.3480,0.3886] & 0.3532 \scriptsize[0.3309,0.3760] & 0.3769 \scriptsize[0.3542,0.3989] \\
+Qwen3-1.7B Text & 0.6439 \scriptsize[0.6202,0.6685] & 0.6238 \scriptsize[0.5946,0.6520] & 0.6270 \scriptsize[0.5993,0.6536] & 0.4199 \scriptsize[0.4005,0.4409] & 0.3991 \scriptsize[0.3778,0.4205] & 0.4210 \scriptsize[0.3988,0.4436] \\
+Qwen3-1.7B CAP & 0.6468 \scriptsize[0.6233,0.6699] & 0.6376 \scriptsize[0.6106,0.6632] & 0.6164 \scriptsize[0.5882,0.6452] & 0.4230 \scriptsize[0.4049,0.4423] & 0.4030 \scriptsize[0.3814,0.4248] & 0.4225 \scriptsize[0.3990,0.4459] \\
+Qwen3-1.7B VD & 0.6337 \scriptsize[0.6111,0.6564] & 0.6151 \scriptsize[0.5857,0.6412] & 0.6213 \scriptsize[0.5950,0.6479] & 0.4207 \scriptsize[0.4025,0.4404] & 0.3920 \scriptsize[0.3697,0.4162] & 0.4188 \scriptsize[0.3966,0.4420] \\
+Qwen3-4B Text & 0.7052 \scriptsize[0.6842,0.7288] & 0.7082 \scriptsize[0.6841,0.7345] & 0.7375 \scriptsize[0.7129,0.7612] & 0.4626 \scriptsize[0.4441,0.4836] & 0.4492 \scriptsize[0.4296,0.4703] & 0.4857 \scriptsize[0.4640,0.5080] \\
+Qwen3-4B CAP & 0.7015 \scriptsize[0.6804,0.7243] & 0.7079 \scriptsize[0.6822,0.7357] & 0.7408 \scriptsize[0.7149,0.7661] & 0.4616 \scriptsize[0.4433,0.4817] & 0.4588 \scriptsize[0.4374,0.4811] & 0.4845 \scriptsize[0.4637,0.5058] \\
+Qwen3-4B VD & 0.7057 \scriptsize[0.6841,0.7277] & 0.6935 \scriptsize[0.6684,0.7211] & 0.7343 \scriptsize[0.7095,0.7594] & 0.4620 \scriptsize[0.4432,0.4814] & 0.4481 \scriptsize[0.4272,0.4716] & 0.4815 \scriptsize[0.4610,0.5026] \\
+\bottomrule
+\end{tabular}
+
+% LLM minus LRURec, Beauty
+
+\begin{tabular}{llccccc}
+\toprule
+Comparison & Group & $\Delta$NDCG@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$R@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$NDCG@10 vs other users (Holm $p$) \\
+\midrule
+Qwen3-0.6B Text vs LRURec & short & -0.1430 \scriptsize[-0.1650,-0.1208] & 0.0108 / $<$0.0005 & -0.1784 \scriptsize[-0.2071,-0.1499] & 0.0108 / $<$0.0005 & +0.0513 (0.0108) \\
+Qwen3-0.6B Text vs LRURec & medium & -0.1683 \scriptsize[-0.1937,-0.1431] & 0.0108 / $<$0.0005 & -0.2076 \scriptsize[-0.2402,-0.1757] & 0.0108 / $<$0.0005 & +0.0077 (1.0000) \\
+Qwen3-0.6B Text vs LRURec & long & -0.2201 \scriptsize[-0.2449,-0.1946] & 0.0108 / $<$0.0005 & -0.2578 \scriptsize[-0.2893,-0.2252] & 0.0108 / $<$0.0005 & -0.0663 (0.0108) \\
+Qwen3-0.6B CAP vs LRURec & short & -0.1356 \scriptsize[-0.1575,-0.1140] & 0.0108 / $<$0.0005 & -0.1650 \scriptsize[-0.1931,-0.1366] & 0.0108 / $<$0.0005 & +0.0463 (0.0108) \\
+Qwen3-0.6B CAP vs LRURec & medium & -0.1520 \scriptsize[-0.1761,-0.1280] & 0.0108 / $<$0.0005 & -0.1856 \scriptsize[-0.2179,-0.1529] & 0.0108 / $<$0.0005 & +0.0162 (1.0000) \\
+Qwen3-0.6B CAP vs LRURec & long & -0.2118 \scriptsize[-0.2366,-0.1869] & 0.0108 / $<$0.0005 & -0.2486 \scriptsize[-0.2802,-0.2164] & 0.0108 / $<$0.0005 & -0.0692 (0.0108) \\
+Qwen3-0.6B VD vs LRURec & short & -0.1323 \scriptsize[-0.1545,-0.1106] & 0.0108 / $<$0.0005 & -0.1702 \scriptsize[-0.1993,-0.1420] & 0.0108 / $<$0.0005 & +0.0528 (0.0108) \\
+Qwen3-0.6B VD vs LRURec & medium & -0.1544 \scriptsize[-0.1798,-0.1290] & 0.0108 / $<$0.0005 & -0.1948 \scriptsize[-0.2281,-0.1621] & 0.0108 / $<$0.0005 & +0.0135 (1.0000) \\
+Qwen3-0.6B VD vs LRURec & long & -0.2156 \scriptsize[-0.2410,-0.1898] & 0.0108 / $<$0.0005 & -0.2569 \scriptsize[-0.2888,-0.2237] & 0.0108 / $<$0.0005 & -0.0738 (0.0108) \\
+Qwen3-1.7B Text vs LRURec & short & -0.0810 \scriptsize[-0.1022,-0.0599] & 0.0108 / $<$0.0005 & -0.0713 \scriptsize[-0.0990,-0.0441] & 0.0108 / $<$0.0005 & +0.0591 (0.0108) \\
+Qwen3-1.7B Text vs LRURec & medium & -0.1085 \scriptsize[-0.1316,-0.0854] & 0.0108 / $<$0.0005 & -0.1101 \scriptsize[-0.1412,-0.0792] & 0.0108 / $<$0.0005 & +0.0112 (1.0000) \\
+Qwen3-1.7B Text vs LRURec & long & -0.1715 \scriptsize[-0.1957,-0.1469] & 0.0108 / $<$0.0005 & -0.1707 \scriptsize[-0.2013,-0.1398] & 0.0108 / $<$0.0005 & -0.0787 (0.0108) \\
+Qwen3-1.7B CAP vs LRURec & short & -0.0778 \scriptsize[-0.0990,-0.0569] & 0.0108 / $<$0.0005 & -0.0684 \scriptsize[-0.0954,-0.0409] & 0.0108 / $<$0.0005 & +0.0594 (0.0108) \\
+Qwen3-1.7B CAP vs LRURec & medium & -0.1046 \scriptsize[-0.1283,-0.0809] & 0.0108 / $<$0.0005 & -0.0963 \scriptsize[-0.1274,-0.0652] & 0.0108 / $<$0.0005 & +0.0127 (1.0000) \\
+Qwen3-1.7B CAP vs LRURec & long & -0.1699 \scriptsize[-0.1946,-0.1454] & 0.0108 / $<$0.0005 & -0.1813 \scriptsize[-0.2130,-0.1492] & 0.0108 / $<$0.0005 & -0.0807 (0.0108) \\
+Qwen3-1.7B VD vs LRURec & short & -0.0801 \scriptsize[-0.1011,-0.0593] & 0.0108 / $<$0.0005 & -0.0815 \scriptsize[-0.1089,-0.0546] & 0.0108 / $<$0.0005 & +0.0645 (0.0108) \\
+Qwen3-1.7B VD vs LRURec & medium & -0.1156 \scriptsize[-0.1396,-0.0919] & 0.0108 / $<$0.0005 & -0.1187 \scriptsize[-0.1504,-0.0878] & 0.0108 / $<$0.0005 & +0.0046 (1.0000) \\
+Qwen3-1.7B VD vs LRURec & long & -0.1736 \scriptsize[-0.1980,-0.1487] & 0.0108 / $<$0.0005 & -0.1764 \scriptsize[-0.2079,-0.1446] & 0.0108 / $<$0.0005 & -0.0783 (0.0108) \\
+Qwen3-4B Text vs LRURec & short & -0.0382 \scriptsize[-0.0580,-0.0181] & 0.0108 / 0.0011 & -0.0101 \scriptsize[-0.0352,+0.0158] & 1.0000 / 1.0000 & +0.0444 (0.0132) \\
+Qwen3-4B Text vs LRURec & medium & -0.0584 \scriptsize[-0.0806,-0.0365] & 0.0108 / $<$0.0005 & -0.0257 \scriptsize[-0.0548,+0.0038] & 0.6624 / 1.0000 & +0.0091 (1.0000) \\
+Qwen3-4B Text vs LRURec & long & -0.1068 \scriptsize[-0.1303,-0.0827] & 0.0108 / $<$0.0005 & -0.0602 \scriptsize[-0.0890,-0.0308] & 0.0108 / 0.0016 & -0.0599 (0.0108) \\
+Qwen3-4B CAP vs LRURec & short & -0.0393 \scriptsize[-0.0594,-0.0188] & 0.0108 / 0.0009 & -0.0138 \scriptsize[-0.0395,+0.0118] & 1.0000 / 1.0000 & +0.0391 (0.0440) \\
+Qwen3-4B CAP vs LRURec & medium & -0.0488 \scriptsize[-0.0708,-0.0270] & 0.0108 / $<$0.0005 & -0.0259 \scriptsize[-0.0544,+0.0032] & 0.6624 / 0.6641 & +0.0198 (1.0000) \\
+Qwen3-4B CAP vs LRURec & long & -0.1079 \scriptsize[-0.1312,-0.0842] & 0.0108 / $<$0.0005 & -0.0569 \scriptsize[-0.0853,-0.0276] & 0.0108 / 0.0049 & -0.0646 (0.0108) \\
+Qwen3-4B VD vs LRURec & short & -0.0388 \scriptsize[-0.0591,-0.0181] & 0.0108 / 0.0009 & -0.0095 \scriptsize[-0.0348,+0.0164] & 1.0000 / 1.0000 & +0.0465 (0.0108) \\
+Qwen3-4B VD vs LRURec & medium & -0.0595 \scriptsize[-0.0820,-0.0370] & 0.0108 / $<$0.0005 & -0.0404 \scriptsize[-0.0693,-0.0114] & 0.0738 / 0.1283 & +0.0102 (1.0000) \\
+Qwen3-4B VD vs LRURec & long & -0.1110 \scriptsize[-0.1333,-0.0879] & 0.0108 / $<$0.0005 & -0.0635 \scriptsize[-0.0916,-0.0343] & 0.0108 / 0.0010 & -0.0633 (0.0108) \\
+\bottomrule
+\end{tabular}
+
+% image text minus Text, Beauty
+
+\begin{tabular}{llccccc}
+\toprule
+Comparison & Group & $\Delta$NDCG@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$R@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$NDCG@10 vs other users (Holm $p$) \\
+\midrule
+Qwen3-0.6B CAP vs Text & short & +0.0074 \scriptsize[-0.0026,+0.0174] & 1.0000 / 1.0000 & +0.0134 \scriptsize[-0.0028,+0.0296] & 1.0000 / 1.0000 & -0.0050 (1.0000) \\
+Qwen3-0.6B CAP vs Text & medium & +0.0163 \scriptsize[+0.0045,+0.0280] & 0.1904 / 0.4405 & +0.0220 \scriptsize[+0.0039,+0.0401] & 0.6440 / 0.4137 & +0.0085 (1.0000) \\
+Qwen3-0.6B CAP vs Text & long & +0.0083 \scriptsize[-0.0025,+0.0194] & 1.0000 / 1.0000 & +0.0092 \scriptsize[-0.0087,+0.0274] & 1.0000 / 1.0000 & -0.0029 (1.0000) \\
+Qwen3-0.6B VD vs Text & short & +0.0107 \scriptsize[+0.0010,+0.0201] & 0.9858 / 1.0000 & +0.0082 \scriptsize[-0.0082,+0.0246] & 1.0000 / 1.0000 & +0.0015 (1.0000) \\
+Qwen3-0.6B VD vs Text & medium & +0.0139 \scriptsize[+0.0020,+0.0261] & 0.8000 / 0.8555 & +0.0128 \scriptsize[-0.0070,+0.0323] & 1.0000 / 1.0000 & +0.0059 (1.0000) \\
+Qwen3-0.6B VD vs Text & long & +0.0045 \scriptsize[-0.0069,+0.0156] & 1.0000 / 1.0000 & +0.0009 \scriptsize[-0.0182,+0.0191] & 1.0000 / 1.0000 & -0.0076 (1.0000) \\
+Qwen3-1.7B CAP vs Text & short & +0.0031 \scriptsize[-0.0052,+0.0115] & 1.0000 / 1.0000 & +0.0029 \scriptsize[-0.0128,+0.0186] & 1.0000 / 1.0000 & +0.0004 (1.0000) \\
+Qwen3-1.7B CAP vs Text & medium & +0.0040 \scriptsize[-0.0067,+0.0148] & 1.0000 / 1.0000 & +0.0138 \scriptsize[-0.0042,+0.0317] & 1.0000 / 1.0000 & +0.0015 (1.0000) \\
+Qwen3-1.7B CAP vs Text & long & +0.0015 \scriptsize[-0.0082,+0.0113] & 1.0000 / 1.0000 & -0.0106 \scriptsize[-0.0282,+0.0068] & 1.0000 / 1.0000 & -0.0020 (1.0000) \\
+Qwen3-1.7B VD vs Text & short & +0.0008 \scriptsize[-0.0081,+0.0100] & 1.0000 / 1.0000 & -0.0102 \scriptsize[-0.0261,+0.0055] & 1.0000 / 1.0000 & +0.0054 (1.0000) \\
+Qwen3-1.7B VD vs Text & medium & -0.0070 \scriptsize[-0.0188,+0.0048] & 1.0000 / 1.0000 & -0.0087 \scriptsize[-0.0285,+0.0112] & 1.0000 / 1.0000 & -0.0066 (1.0000) \\
+Qwen3-1.7B VD vs Text & long & -0.0022 \scriptsize[-0.0127,+0.0082] & 1.0000 / 1.0000 & -0.0056 \scriptsize[-0.0249,+0.0138] & 1.0000 / 1.0000 & +0.0004 (1.0000) \\
+Qwen3-4B CAP vs Text & short & -0.0011 \scriptsize[-0.0088,+0.0068] & 1.0000 / 1.0000 & -0.0037 \scriptsize[-0.0180,+0.0105] & 1.0000 / 1.0000 & -0.0053 (1.0000) \\
+Qwen3-4B CAP vs Text & medium & +0.0096 \scriptsize[+0.0004,+0.0187] & 1.0000 / 1.0000 & -0.0003 \scriptsize[-0.0144,+0.0141] & 1.0000 / 1.0000 & +0.0107 (1.0000) \\
+Qwen3-4B CAP vs Text & long & -0.0012 \scriptsize[-0.0097,+0.0071] & 1.0000 / 1.0000 & +0.0033 \scriptsize[-0.0116,+0.0177] & 1.0000 / 1.0000 & -0.0047 (1.0000) \\
+Qwen3-4B VD vs Text & short & -0.0006 \scriptsize[-0.0086,+0.0074] & 1.0000 / 1.0000 & +0.0005 \scriptsize[-0.0122,+0.0136] & 1.0000 / 1.0000 & +0.0021 (1.0000) \\
+Qwen3-4B VD vs Text & medium & -0.0011 \scriptsize[-0.0109,+0.0089] & 1.0000 / 1.0000 & -0.0148 \scriptsize[-0.0316,+0.0022] & 1.0000 / 1.0000 & +0.0011 (1.0000) \\
+Qwen3-4B VD vs Text & long & -0.0042 \scriptsize[-0.0137,+0.0051] & 1.0000 / 1.0000 & -0.0032 \scriptsize[-0.0179,+0.0114] & 1.0000 / 1.0000 & -0.0034 (1.0000) \\
+\bottomrule
+\end{tabular}
+
+% LLM minus MGCN / VBPR with biases, Beauty
+
+\begin{tabular}{llccccc}
+\toprule
+Comparison & Group & $\Delta$NDCG@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$R@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$NDCG@10 vs other users (Holm $p$) \\
+\midrule
+Qwen3-0.6B Text vs MGCN & short & -0.0843 \scriptsize[-0.1051,-0.0634] & 0.0216 / $<$0.0005 & -0.1533 \scriptsize[-0.1826,-0.1244] & 0.0216 / $<$0.0005 & -0.0741 (0.0216) \\
+Qwen3-0.6B Text vs MGCN & medium & -0.0376 \scriptsize[-0.0620,-0.0130] & 0.1260 / 0.0525 & -0.1219 \scriptsize[-0.1541,-0.0890] & 0.0216 / $<$0.0005 & +0.0032 (1.0000) \\
+Qwen3-0.6B Text vs MGCN & long & +0.0172 \scriptsize[-0.0073,+0.0419] & 1.0000 / 1.0000 & -0.0856 \scriptsize[-0.1197,-0.0513] & 0.0216 / $<$0.0005 & +0.0815 (0.0216) \\
+Qwen3-0.6B CAP vs MGCN & short & -0.0769 \scriptsize[-0.0981,-0.0557] & 0.0216 / $<$0.0005 & -0.1399 \scriptsize[-0.1690,-0.1102] & 0.0216 / $<$0.0005 & -0.0791 (0.0216) \\
+Qwen3-0.6B CAP vs MGCN & medium & -0.0213 \scriptsize[-0.0445,+0.0020] & 1.0000 / 1.0000 & -0.0999 \scriptsize[-0.1326,-0.0677] & 0.0216 / $<$0.0005 & +0.0118 (1.0000) \\
+Qwen3-0.6B CAP vs MGCN & long & +0.0255 \scriptsize[+0.0010,+0.0498] & 0.9660 / 0.9700 & -0.0763 \scriptsize[-0.1094,-0.0425] & 0.0216 / 0.0007 & +0.0786 (0.0216) \\
+Qwen3-0.6B VD vs MGCN & short & -0.0736 \scriptsize[-0.0951,-0.0523] & 0.0216 / $<$0.0005 & -0.1451 \scriptsize[-0.1748,-0.1159] & 0.0216 / $<$0.0005 & -0.0726 (0.0216) \\
+Qwen3-0.6B VD vs MGCN & medium & -0.0237 \scriptsize[-0.0481,+0.0001] & 1.0000 / 1.0000 & -0.1090 \scriptsize[-0.1432,-0.0758] & 0.0216 / $<$0.0005 & +0.0091 (1.0000) \\
+Qwen3-0.6B VD vs MGCN & long & +0.0217 \scriptsize[-0.0031,+0.0462] & 1.0000 / 1.0000 & -0.0847 \scriptsize[-0.1186,-0.0513] & 0.0216 / $<$0.0005 & +0.0739 (0.0216) \\
+Qwen3-1.7B Text vs MGCN & short & -0.0223 \scriptsize[-0.0421,-0.0024] & 0.8580 / 0.4652 & -0.0462 \scriptsize[-0.0733,-0.0183] & 0.0372 / 0.0409 & -0.0663 (0.0216) \\
+Qwen3-1.7B Text vs MGCN & medium & +0.0222 \scriptsize[-0.0003,+0.0452] & 1.0000 / 1.0000 & -0.0243 \scriptsize[-0.0560,+0.0071] & 1.0000 / 1.0000 & +0.0068 (1.0000) \\
+Qwen3-1.7B Text vs MGCN & long & +0.0658 \scriptsize[+0.0426,+0.0900] & 0.0216 / $<$0.0005 & +0.0015 \scriptsize[-0.0289,+0.0335] & 1.0000 / 1.0000 & +0.0691 (0.0216) \\
+Qwen3-1.7B CAP vs MGCN & short & -0.0192 \scriptsize[-0.0391,+0.0006] & 1.0000 / 0.9983 & -0.0432 \scriptsize[-0.0704,-0.0164] & 0.0522 / 0.0606 & -0.0660 (0.0216) \\
+Qwen3-1.7B CAP vs MGCN & medium & +0.0262 \scriptsize[+0.0031,+0.0488] & 0.7874 / 0.9792 & -0.0105 \scriptsize[-0.0423,+0.0201] & 1.0000 / 1.0000 & +0.0083 (1.0000) \\
+Qwen3-1.7B CAP vs MGCN & long & +0.0674 \scriptsize[+0.0438,+0.0919] & 0.0216 / $<$0.0005 & -0.0091 \scriptsize[-0.0412,+0.0246] & 1.0000 / 1.0000 & +0.0671 (0.0216) \\
+Qwen3-1.7B VD vs MGCN & short & -0.0215 \scriptsize[-0.0411,-0.0019] & 0.9408 / 0.7765 & -0.0564 \scriptsize[-0.0841,-0.0292] & 0.0216 / 0.0026 & -0.0609 (0.0216) \\
+Qwen3-1.7B VD vs MGCN & medium & +0.0152 \scriptsize[-0.0080,+0.0381] & 1.0000 / 1.0000 & -0.0330 \scriptsize[-0.0657,-0.0015] & 0.9016 / 0.7846 & +0.0002 (1.0000) \\
+Qwen3-1.7B VD vs MGCN & long & +0.0637 \scriptsize[+0.0398,+0.0882] & 0.0216 / $<$0.0005 & -0.0041 \scriptsize[-0.0359,+0.0293] & 1.0000 / 1.0000 & +0.0694 (0.0216) \\
+Qwen3-4B Text vs MGCN & short & +0.0205 \scriptsize[+0.0019,+0.0392] & 0.8580 / 1.0000 & +0.0151 \scriptsize[-0.0105,+0.0404] & 1.0000 / 1.0000 & -0.0810 (0.0216) \\
+Qwen3-4B Text vs MGCN & medium & +0.0723 \scriptsize[+0.0498,+0.0944] & 0.0216 / $<$0.0005 & +0.0601 \scriptsize[+0.0297,+0.0898] & 0.0216 / 0.0049 & +0.0047 (1.0000) \\
+Qwen3-4B Text vs MGCN & long & +0.1306 \scriptsize[+0.1075,+0.1548] & 0.0216 / $<$0.0005 & +0.1120 \scriptsize[+0.0816,+0.1439] & 0.0216 / $<$0.0005 & +0.0879 (0.0216) \\
+Qwen3-4B CAP vs MGCN & short & +0.0194 \scriptsize[+0.0009,+0.0382] & 0.9550 / 1.0000 & +0.0114 \scriptsize[-0.0137,+0.0363] & 1.0000 / 1.0000 & -0.0863 (0.0216) \\
+Qwen3-4B CAP vs MGCN & medium & +0.0819 \scriptsize[+0.0599,+0.1035] & 0.0216 / $<$0.0005 & +0.0598 \scriptsize[+0.0304,+0.0885] & 0.0216 / 0.0021 & +0.0154 (1.0000) \\
+Qwen3-4B CAP vs MGCN & long & +0.1294 \scriptsize[+0.1068,+0.1528] & 0.0216 / $<$0.0005 & +0.1153 \scriptsize[+0.0853,+0.1462] & 0.0216 / $<$0.0005 & +0.0832 (0.0216) \\
+Qwen3-4B VD vs MGCN & short & +0.0199 \scriptsize[+0.0012,+0.0392] & 0.9504 / 1.0000 & +0.0156 \scriptsize[-0.0096,+0.0409] & 1.0000 / 1.0000 & -0.0789 (0.0216) \\
+Qwen3-4B VD vs MGCN & medium & +0.0713 \scriptsize[+0.0490,+0.0931] & 0.0216 / $<$0.0005 & +0.0454 \scriptsize[+0.0148,+0.0746] & 0.0728 / 0.0551 & +0.0058 (1.0000) \\
+Qwen3-4B VD vs MGCN & long & +0.1263 \scriptsize[+0.1039,+0.1493] & 0.0216 / $<$0.0005 & +0.1088 \scriptsize[+0.0782,+0.1397] & 0.0216 / $<$0.0005 & +0.0845 (0.0216) \\
+Qwen3-0.6B Text vs VBPR (full) & short & -0.0237 \scriptsize[-0.0440,-0.0031] & 0.7744 / 0.5660 & -0.0824 \scriptsize[-0.1116,-0.0536] & 0.0216 / $<$0.0005 & -0.0202 (1.0000) \\
+Qwen3-0.6B Text vs VBPR (full) & medium & -0.0165 \scriptsize[-0.0408,+0.0079] & 1.0000 / 1.0000 & -0.0679 \scriptsize[-0.1014,-0.0342] & 0.0216 / 0.0054 & -0.0070 (1.0000) \\
+Qwen3-0.6B Text vs VBPR (full) & long & +0.0095 \scriptsize[-0.0140,+0.0332] & 1.0000 / 1.0000 & -0.0759 \scriptsize[-0.1091,-0.0435] & 0.0216 / 0.0007 & +0.0301 (1.0000) \\
+Qwen3-0.6B CAP vs VBPR (full) & short & -0.0163 \scriptsize[-0.0367,+0.0040] & 1.0000 / 1.0000 & -0.0690 \scriptsize[-0.0978,-0.0402] & 0.0216 / $<$0.0005 & -0.0252 (1.0000) \\
+Qwen3-0.6B CAP vs VBPR (full) & medium & -0.0001 \scriptsize[-0.0238,+0.0234] & 1.0000 / 1.0000 & -0.0459 \scriptsize[-0.0791,-0.0124] & 0.2050 / 0.3551 & +0.0016 (1.0000) \\
+Qwen3-0.6B CAP vs VBPR (full) & long & +0.0178 \scriptsize[-0.0059,+0.0414] & 1.0000 / 1.0000 & -0.0666 \scriptsize[-0.1002,-0.0335] & 0.0216 / 0.0071 & +0.0272 (1.0000) \\
+Qwen3-0.6B VD vs VBPR (full) & short & -0.0130 \scriptsize[-0.0341,+0.0077] & 1.0000 / 1.0000 & -0.0742 \scriptsize[-0.1040,-0.0453] & 0.0216 / $<$0.0005 & -0.0187 (1.0000) \\
+Qwen3-0.6B VD vs VBPR (full) & medium & -0.0026 \scriptsize[-0.0265,+0.0212] & 1.0000 / 1.0000 & -0.0551 \scriptsize[-0.0892,-0.0213] & 0.0480 / 0.0409 & -0.0011 (1.0000) \\
+Qwen3-0.6B VD vs VBPR (full) & long & +0.0140 \scriptsize[-0.0099,+0.0374] & 1.0000 / 1.0000 & -0.0750 \scriptsize[-0.1083,-0.0422] & 0.0216 / 0.0008 & +0.0226 (1.0000) \\
+Qwen3-1.7B Text vs VBPR (full) & short & +0.0383 \scriptsize[+0.0187,+0.0578] & 0.0216 / 0.0205 & +0.0247 \scriptsize[-0.0022,+0.0511] & 1.0000 / 1.0000 & -0.0125 (1.0000) \\
+Qwen3-1.7B Text vs VBPR (full) & medium & +0.0434 \scriptsize[+0.0198,+0.0665] & 0.0216 / 0.0076 & +0.0296 \scriptsize[-0.0020,+0.0608] & 1.0000 / 1.0000 & -0.0034 (1.0000) \\
+Qwen3-1.7B Text vs VBPR (full) & long & +0.0581 \scriptsize[+0.0355,+0.0808] & 0.0216 / 0.0005 & +0.0112 \scriptsize[-0.0197,+0.0414] & 1.0000 / 1.0000 & +0.0177 (1.0000) \\
+Qwen3-1.7B CAP vs VBPR (full) & short & +0.0414 \scriptsize[+0.0222,+0.0612] & 0.0216 / 0.0017 & +0.0276 \scriptsize[+0.0014,+0.0541] & 0.9016 / 0.8051 & -0.0121 (1.0000) \\
+Qwen3-1.7B CAP vs VBPR (full) & medium & +0.0473 \scriptsize[+0.0246,+0.0697] & 0.0216 / 0.0014 & +0.0434 \scriptsize[+0.0119,+0.0748] & 0.1300 / 0.1656 & -0.0019 (1.0000) \\
+Qwen3-1.7B CAP vs VBPR (full) & long & +0.0597 \scriptsize[+0.0372,+0.0826] & 0.0216 / $<$0.0005 & +0.0006 \scriptsize[-0.0307,+0.0322] & 1.0000 / 1.0000 & +0.0157 (1.0000) \\
+Qwen3-1.7B VD vs VBPR (full) & short & +0.0391 \scriptsize[+0.0195,+0.0584] & 0.0216 / 0.0082 & +0.0145 \scriptsize[-0.0129,+0.0415] & 1.0000 / 1.0000 & -0.0070 (1.0000) \\
+Qwen3-1.7B VD vs VBPR (full) & medium & +0.0363 \scriptsize[+0.0138,+0.0589] & 0.0296 / 0.0266 & +0.0210 \scriptsize[-0.0112,+0.0524] & 1.0000 / 1.0000 & -0.0100 (1.0000) \\
+Qwen3-1.7B VD vs VBPR (full) & long & +0.0560 \scriptsize[+0.0335,+0.0785] & 0.0216 / $<$0.0005 & +0.0056 \scriptsize[-0.0259,+0.0366] & 1.0000 / 1.0000 & +0.0181 (1.0000) \\
+Qwen3-4B Text vs VBPR (full) & short & +0.0810 \scriptsize[+0.0621,+0.0998] & 0.0216 / $<$0.0005 & +0.0860 \scriptsize[+0.0602,+0.1115] & 0.0216 / $<$0.0005 & -0.0271 (1.0000) \\
+Qwen3-4B Text vs VBPR (full) & medium & +0.0934 \scriptsize[+0.0704,+0.1158] & 0.0216 / $<$0.0005 & +0.1140 \scriptsize[+0.0836,+0.1444] & 0.0216 / $<$0.0005 & -0.0055 (1.0000) \\
+Qwen3-4B Text vs VBPR (full) & long & +0.1229 \scriptsize[+0.1007,+0.1453] & 0.0216 / $<$0.0005 & +0.1217 \scriptsize[+0.0916,+0.1517] & 0.0216 / $<$0.0005 & +0.0365 (0.4428) \\
+Qwen3-4B CAP vs VBPR (full) & short & +0.0800 \scriptsize[+0.0610,+0.0985] & 0.0216 / $<$0.0005 & +0.0823 \scriptsize[+0.0565,+0.1070] & 0.0216 / $<$0.0005 & -0.0324 (0.4664) \\
+Qwen3-4B CAP vs VBPR (full) & medium & +0.1030 \scriptsize[+0.0803,+0.1250] & 0.0216 / $<$0.0005 & +0.1138 \scriptsize[+0.0836,+0.1431] & 0.0216 / $<$0.0005 & +0.0052 (1.0000) \\
+Qwen3-4B CAP vs VBPR (full) & long & +0.1217 \scriptsize[+0.0998,+0.1435] & 0.0216 / $<$0.0005 & +0.1250 \scriptsize[+0.0956,+0.1543] & 0.0216 / $<$0.0005 & +0.0318 (0.8428) \\
+Qwen3-4B VD vs VBPR (full) & short & +0.0805 \scriptsize[+0.0613,+0.0994] & 0.0216 / $<$0.0005 & +0.0865 \scriptsize[+0.0605,+0.1121] & 0.0216 / $<$0.0005 & -0.0251 (1.0000) \\
+Qwen3-4B VD vs VBPR (full) & medium & +0.0924 \scriptsize[+0.0700,+0.1147] & 0.0216 / $<$0.0005 & +0.0993 \scriptsize[+0.0685,+0.1290] & 0.0216 / $<$0.0005 & -0.0044 (1.0000) \\
+Qwen3-4B VD vs VBPR (full) & long & +0.1187 \scriptsize[+0.0972,+0.1398] & 0.0216 / $<$0.0005 & +0.1185 \scriptsize[+0.0885,+0.1474] & 0.0216 / $<$0.0005 & +0.0331 (0.6936) \\
+\bottomrule
+\end{tabular}
+
+% Sports, 0.6B, random49; cuts (5, 7)
+
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Recall@10} & \multicolumn{3}{c}{NDCG@10} \\
+Method & short (4817) & medium (2204) & long (3164) & short (4817) & medium (2204) & long (3164) \\
+\midrule
+Qwen3-0.6B Text & 0.5323 \scriptsize[0.5185,0.5459] & 0.5357 \scriptsize[0.5161,0.5560] & 0.5203 \scriptsize[0.5038,0.5370] & 0.3333 \scriptsize[0.3235,0.3442] & 0.3352 \scriptsize[0.3197,0.3508] & 0.3186 \scriptsize[0.3054,0.3312] \\
+Qwen3-0.6B CAP & 0.4790 \scriptsize[0.4660,0.4926] & 0.4890 \scriptsize[0.4690,0.5092] & 0.4672 \scriptsize[0.4510,0.4843] & 0.3031 \scriptsize[0.2934,0.3138] & 0.3036 \scriptsize[0.2889,0.3182] & 0.2892 \scriptsize[0.2765,0.3013] \\
+Qwen3-0.6B VD & 0.5099 \scriptsize[0.4969,0.5236] & 0.5222 \scriptsize[0.5022,0.5428] & 0.5006 \scriptsize[0.4838,0.5180] & 0.3227 \scriptsize[0.3126,0.3332] & 0.3228 \scriptsize[0.3081,0.3387] & 0.3120 \scriptsize[0.2988,0.3244] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{llccccc}
+\toprule
+Comparison & Group & $\Delta$NDCG@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$R@10 [95\% CI] & Holm $p_{boot}$ / $p_W$ & $\Delta$NDCG@10 vs other users (Holm $p$) \\
+\midrule
+Qwen3-0.6B CAP vs Text & short & -0.0302 \scriptsize[-0.0359,-0.0247] & 0.0024 / $<$0.0005 & -0.0533 \scriptsize[-0.0639,-0.0427] & 0.0024 / $<$0.0005 & +0.0000 (1.0000) \\
+Qwen3-0.6B CAP vs Text & medium & -0.0317 \scriptsize[-0.0404,-0.0228] & 0.0024 / $<$0.0005 & -0.0467 \scriptsize[-0.0625,-0.0312] & 0.0024 / $<$0.0005 & -0.0018 (1.0000) \\
+Qwen3-0.6B CAP vs Text & long & -0.0293 \scriptsize[-0.0362,-0.0222] & 0.0024 / $<$0.0005 & -0.0531 \scriptsize[-0.0663,-0.0398] & 0.0024 / $<$0.0005 & +0.0014 (1.0000) \\
+Qwen3-0.6B VD vs Text & short & -0.0106 \scriptsize[-0.0159,-0.0053] & 0.0024 / $<$0.0005 & -0.0224 \scriptsize[-0.0323,-0.0124] & 0.0024 / $<$0.0005 & -0.0017 (1.0000) \\
+Qwen3-0.6B VD vs Text & medium & -0.0124 \scriptsize[-0.0202,-0.0045] & 0.0040 / 0.0065 & -0.0135 \scriptsize[-0.0281,+0.0012] & 0.1432 / 0.0774 & -0.0034 (1.0000) \\
+Qwen3-0.6B VD vs Text & long & -0.0065 \scriptsize[-0.0128,-0.0001] & 0.0928 / 0.0311 & -0.0197 \scriptsize[-0.0318,-0.0077] & 0.0048 / 0.0139 & +0.0046 (1.0000) \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% Post hoc analysis; groups fixed in advance (results/subgroups/PLAN.md). CI: bootstrap over users in the group (1000 for metrics, 10000 for
+% differences). Holm inside each family over both splits, per metric: LLM vs LRURec 54, image vs Text 36, LLM vs MGCN/VBPR 108, E5 LLM vs LRURec 9, Sports image vs Text 12.

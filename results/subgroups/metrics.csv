@@ -1,0 +1,217 @@
+dataset,split,group,method,metric,n_users,value,ci_lo,ci_hi
+beauty,popularity,tail,LRURec,NDCG@10,1370,0.328151,0.30918,0.347202
+beauty,popularity,tail,LRURec,Recall@10,1370,0.563504,0.53719,0.587591
+beauty,popularity,tail,MGCN,NDCG@10,1370,0.211124,0.195726,0.226146
+beauty,popularity,tail,MGCN,Recall@10,1370,0.429927,0.40292,0.456204
+beauty,popularity,tail,VBPR (full),NDCG@10,1370,0.211826,0.194953,0.227565
+beauty,popularity,tail,VBPR (full),Recall@10,1370,0.40365,0.375912,0.429197
+beauty,popularity,tail,VBPR (no bias),NDCG@10,1370,0.238871,0.222085,0.25536
+beauty,popularity,tail,VBPR (no bias),Recall@10,1370,0.448905,0.42188,0.474453
+beauty,popularity,tail,Qwen3-0.6B Text,NDCG@10,1370,0.312614,0.291282,0.331608
+beauty,popularity,tail,Qwen3-0.6B Text,Recall@10,1370,0.468056,0.441643,0.495308
+beauty,popularity,tail,Qwen3-0.6B CAP,NDCG@10,1370,0.310859,0.290901,0.329942
+beauty,popularity,tail,Qwen3-0.6B CAP,Recall@10,1370,0.485297,0.457988,0.509135
+beauty,popularity,tail,Qwen3-0.6B VD,NDCG@10,1370,0.316514,0.294729,0.335205
+beauty,popularity,tail,Qwen3-0.6B VD,Recall@10,1370,0.478994,0.45202,0.504123
+beauty,popularity,tail,Qwen3-1.7B Text,NDCG@10,1370,0.356458,0.333738,0.374422
+beauty,popularity,tail,Qwen3-1.7B Text,Recall@10,1370,0.552895,0.524013,0.577081
+beauty,popularity,tail,Qwen3-1.7B CAP,NDCG@10,1370,0.359036,0.338948,0.376575
+beauty,popularity,tail,Qwen3-1.7B CAP,Recall@10,1370,0.566983,0.541627,0.591117
+beauty,popularity,tail,Qwen3-1.7B VD,NDCG@10,1370,0.353473,0.332483,0.370552
+beauty,popularity,tail,Qwen3-1.7B VD,Recall@10,1370,0.562901,0.536825,0.588101
+beauty,popularity,tail,Qwen3-4B Text,NDCG@10,1370,0.388489,0.367251,0.406739
+beauty,popularity,tail,Qwen3-4B Text,Recall@10,1370,0.625973,0.599067,0.650565
+beauty,popularity,tail,Qwen3-4B CAP,NDCG@10,1370,0.387171,0.366831,0.404835
+beauty,popularity,tail,Qwen3-4B CAP,Recall@10,1370,0.619228,0.591268,0.643683
+beauty,popularity,tail,Qwen3-4B VD,NDCG@10,1370,0.382842,0.361958,0.401627
+beauty,popularity,tail,Qwen3-4B VD,Recall@10,1370,0.609075,0.582826,0.634005
+beauty,popularity,mid,LRURec,NDCG@10,1153,0.553108,0.530734,0.57396
+beauty,popularity,mid,LRURec,Recall@10,1153,0.80052,0.777082,0.822203
+beauty,popularity,mid,MGCN,NDCG@10,1153,0.378845,0.359868,0.398408
+beauty,popularity,mid,MGCN,Recall@10,1153,0.706852,0.679098,0.730269
+beauty,popularity,mid,VBPR (full),NDCG@10,1153,0.352086,0.330831,0.369727
+beauty,popularity,mid,VBPR (full),Recall@10,1153,0.642671,0.615785,0.66869
+beauty,popularity,mid,VBPR (no bias),NDCG@10,1153,0.356361,0.3358,0.374633
+beauty,popularity,mid,VBPR (no bias),Recall@10,1153,0.638335,0.612316,0.665221
+beauty,popularity,mid,Qwen3-0.6B Text,NDCG@10,1153,0.320423,0.299953,0.343538
+beauty,popularity,mid,Qwen3-0.6B Text,Recall@10,1153,0.490612,0.462681,0.518631
+beauty,popularity,mid,Qwen3-0.6B CAP,NDCG@10,1153,0.328981,0.309142,0.351483
+beauty,popularity,mid,Qwen3-0.6B CAP,Recall@10,1153,0.504984,0.476057,0.533865
+beauty,popularity,mid,Qwen3-0.6B VD,NDCG@10,1153,0.329761,0.309369,0.351904
+beauty,popularity,mid,Qwen3-0.6B VD,Recall@10,1153,0.50975,0.481006,0.539455
+beauty,popularity,mid,Qwen3-1.7B Text,NDCG@10,1153,0.374236,0.352906,0.396912
+beauty,popularity,mid,Qwen3-1.7B Text,Recall@10,1153,0.588768,0.561587,0.615643
+beauty,popularity,mid,Qwen3-1.7B CAP,NDCG@10,1153,0.382961,0.36013,0.404195
+beauty,popularity,mid,Qwen3-1.7B CAP,Recall@10,1153,0.591746,0.562844,0.618418
+beauty,popularity,mid,Qwen3-1.7B VD,NDCG@10,1153,0.377154,0.355289,0.398483
+beauty,popularity,mid,Qwen3-1.7B VD,Recall@10,1153,0.58977,0.561667,0.618252
+beauty,popularity,mid,Qwen3-4B Text,NDCG@10,1153,0.447049,0.425468,0.468138
+beauty,popularity,mid,Qwen3-4B Text,Recall@10,1153,0.707141,0.680903,0.732014
+beauty,popularity,mid,Qwen3-4B CAP,NDCG@10,1153,0.444608,0.422061,0.466581
+beauty,popularity,mid,Qwen3-4B CAP,Recall@10,1153,0.709974,0.682969,0.736182
+beauty,popularity,mid,Qwen3-4B VD,NDCG@10,1153,0.446438,0.425524,0.467728
+beauty,popularity,mid,Qwen3-4B VD,Recall@10,1153,0.713144,0.68657,0.73965
+beauty,popularity,head,LRURec,NDCG@10,1250,0.730947,0.711636,0.750101
+beauty,popularity,head,LRURec,Recall@10,1250,0.8944,0.8776,0.91122
+beauty,popularity,head,MGCN,NDCG@10,1250,0.615847,0.596808,0.637154
+beauty,popularity,head,MGCN,Recall@10,1250,0.8632,0.84558,0.8816
+beauty,popularity,head,VBPR (full),NDCG@10,1250,0.554455,0.53389,0.574114
+beauty,popularity,head,VBPR (full),Recall@10,1250,0.808,0.78478,0.8296
+beauty,popularity,head,VBPR (no bias),NDCG@10,1250,0.527458,0.506445,0.548929
+beauty,popularity,head,VBPR (no bias),Recall@10,1250,0.7776,0.75358,0.8008
+beauty,popularity,head,Qwen3-0.6B Text,NDCG@10,1250,0.438279,0.41628,0.461606
+beauty,popularity,head,Qwen3-0.6B Text,Recall@10,1250,0.647984,0.622718,0.675836
+beauty,popularity,head,Qwen3-0.6B CAP,NDCG@10,1250,0.463522,0.441399,0.486286
+beauty,popularity,head,Qwen3-0.6B CAP,Recall@10,1250,0.660253,0.634597,0.686672
+beauty,popularity,head,Qwen3-0.6B VD,NDCG@10,1250,0.454947,0.433155,0.47902
+beauty,popularity,head,Qwen3-0.6B VD,Recall@10,1250,0.640637,0.615093,0.667139
+beauty,popularity,head,Qwen3-1.7B Text,NDCG@10,1250,0.513638,0.493194,0.534238
+beauty,popularity,head,Qwen3-1.7B Text,Recall@10,1250,0.760987,0.736184,0.783933
+beauty,popularity,head,Qwen3-1.7B CAP,NDCG@10,1250,0.511523,0.489281,0.531408
+beauty,popularity,head,Qwen3-1.7B CAP,Recall@10,1250,0.74924,0.725599,0.772124
+beauty,popularity,head,Qwen3-1.7B VD,NDCG@10,1250,0.506908,0.485274,0.528165
+beauty,popularity,head,Qwen3-1.7B VD,Recall@10,1250,0.723813,0.699825,0.747195
+beauty,popularity,head,Qwen3-4B Text,NDCG@10,1250,0.566943,0.547028,0.587072
+beauty,popularity,head,Qwen3-4B Text,Recall@10,1250,0.822149,0.800052,0.842866
+beauty,popularity,head,Qwen3-4B CAP,NDCG@10,1250,0.576989,0.557276,0.595502
+beauty,popularity,head,Qwen3-4B CAP,Recall@10,1250,0.8252,0.803993,0.845272
+beauty,popularity,head,Qwen3-4B VD,NDCG@10,1250,0.568221,0.548108,0.588223
+beauty,popularity,head,Qwen3-4B VD,Recall@10,1250,0.81952,0.797212,0.840581
+beauty,history,short,LRURec,NDCG@10,1510,0.500815,0.481261,0.520317
+beauty,history,short,LRURec,Recall@10,1510,0.715232,0.692036,0.737086
+beauty,history,short,MGCN,NDCG@10,1510,0.442139,0.422383,0.45998
+beauty,history,short,MGCN,Recall@10,1510,0.690066,0.666887,0.713245
+beauty,history,short,VBPR (full),NDCG@10,1510,0.381572,0.362672,0.399192
+beauty,history,short,VBPR (full),Recall@10,1510,0.619205,0.593377,0.643046
+beauty,history,short,VBPR (no bias),NDCG@10,1510,0.378531,0.359816,0.39617
+beauty,history,short,VBPR (no bias),Recall@10,1510,0.618543,0.593377,0.641738
+beauty,history,short,Qwen3-0.6B Text,NDCG@10,1510,0.357864,0.339836,0.378486
+beauty,history,short,Qwen3-0.6B Text,Recall@10,1510,0.536809,0.51294,0.562421
+beauty,history,short,Qwen3-0.6B CAP,NDCG@10,1510,0.365233,0.34683,0.386621
+beauty,history,short,Qwen3-0.6B CAP,Recall@10,1510,0.550204,0.526354,0.574272
+beauty,history,short,Qwen3-0.6B VD,NDCG@10,1510,0.36855,0.348037,0.388582
+beauty,history,short,Qwen3-0.6B VD,Recall@10,1510,0.545002,0.51988,0.569104
+beauty,history,short,Qwen3-1.7B Text,NDCG@10,1510,0.419855,0.400459,0.440867
+beauty,history,short,Qwen3-1.7B Text,Recall@10,1510,0.643907,0.620195,0.668511
+beauty,history,short,Qwen3-1.7B CAP,NDCG@10,1510,0.422984,0.404893,0.44233
+beauty,history,short,Qwen3-1.7B CAP,Recall@10,1510,0.646843,0.623265,0.669922
+beauty,history,short,Qwen3-1.7B VD,NDCG@10,1510,0.420686,0.402517,0.440388
+beauty,history,short,Qwen3-1.7B VD,Recall@10,1510,0.633692,0.61114,0.65641
+beauty,history,short,Qwen3-4B Text,NDCG@10,1510,0.462611,0.444066,0.483621
+beauty,history,short,Qwen3-4B Text,Recall@10,1510,0.705167,0.684218,0.728756
+beauty,history,short,Qwen3-4B CAP,NDCG@10,1510,0.461552,0.443292,0.481746
+beauty,history,short,Qwen3-4B CAP,Recall@10,1510,0.701463,0.680402,0.724329
+beauty,history,short,Qwen3-4B VD,NDCG@10,1510,0.462028,0.443181,0.481389
+beauty,history,short,Qwen3-4B VD,Recall@10,1510,0.705706,0.684115,0.72774
+beauty,history,medium,LRURec,NDCG@10,1131,0.507593,0.486692,0.528331
+beauty,history,medium,LRURec,Recall@10,1131,0.733864,0.709107,0.758621
+beauty,history,medium,MGCN,NDCG@10,1131,0.376836,0.355368,0.397816
+beauty,history,medium,MGCN,Recall@10,1131,0.648099,0.62069,0.676393
+beauty,history,medium,VBPR (full),NDCG@10,1131,0.355716,0.334346,0.377258
+beauty,history,medium,VBPR (full),Recall@10,1131,0.594164,0.566755,0.624248
+beauty,history,medium,VBPR (no bias),NDCG@10,1131,0.356387,0.335076,0.377659
+beauty,history,medium,VBPR (no bias),Recall@10,1131,0.599469,0.571176,0.627785
+beauty,history,medium,Qwen3-0.6B Text,NDCG@10,1131,0.339253,0.318251,0.361975
+beauty,history,medium,Qwen3-0.6B Text,Recall@10,1131,0.526245,0.499015,0.554821
+beauty,history,medium,Qwen3-0.6B CAP,NDCG@10,1131,0.355581,0.333853,0.376993
+beauty,history,medium,Qwen3-0.6B CAP,Recall@10,1131,0.548217,0.51849,0.577108
+beauty,history,medium,Qwen3-0.6B VD,NDCG@10,1131,0.353152,0.330928,0.375951
+beauty,history,medium,Qwen3-0.6B VD,Recall@10,1131,0.53905,0.51038,0.56742
+beauty,history,medium,Qwen3-1.7B Text,NDCG@10,1131,0.399074,0.377776,0.420522
+beauty,history,medium,Qwen3-1.7B Text,Recall@10,1131,0.623814,0.594603,0.651961
+beauty,history,medium,Qwen3-1.7B CAP,NDCG@10,1131,0.403042,0.381442,0.424828
+beauty,history,medium,Qwen3-1.7B CAP,Recall@10,1131,0.637607,0.610631,0.66316
+beauty,history,medium,Qwen3-1.7B VD,NDCG@10,1131,0.392042,0.36966,0.416171
+beauty,history,medium,Qwen3-1.7B VD,Recall@10,1131,0.615124,0.585667,0.641179
+beauty,history,medium,Qwen3-4B Text,NDCG@10,1131,0.449153,0.429616,0.470256
+beauty,history,medium,Qwen3-4B Text,Recall@10,1131,0.708208,0.684123,0.734528
+beauty,history,medium,Qwen3-4B CAP,NDCG@10,1131,0.458752,0.437434,0.481091
+beauty,history,medium,Qwen3-4B CAP,Recall@10,1131,0.707943,0.682196,0.735692
+beauty,history,medium,Qwen3-4B VD,NDCG@10,1131,0.448097,0.427208,0.471582
+beauty,history,medium,Qwen3-4B VD,Recall@10,1131,0.693457,0.668446,0.721059
+beauty,history,long,LRURec,NDCG@10,1132,0.59246,0.570687,0.61408
+beauty,history,long,LRURec,Recall@10,1132,0.797703,0.773852,0.81981
+beauty,history,long,MGCN,NDCG@10,1132,0.355146,0.33512,0.373726
+beauty,history,long,MGCN,Recall@10,1132,0.625442,0.594523,0.652827
+beauty,history,long,VBPR (full),NDCG@10,1132,0.362841,0.34235,0.384033
+beauty,history,long,VBPR (full),Recall@10,1132,0.615724,0.586572,0.643993
+beauty,history,long,VBPR (no bias),NDCG@10,1132,0.373501,0.353159,0.394637
+beauty,history,long,VBPR (no bias),Recall@10,1132,0.628092,0.59894,0.655499
+beauty,history,long,Qwen3-0.6B Text,NDCG@10,1132,0.372356,0.349977,0.396636
+beauty,history,long,Qwen3-0.6B Text,Recall@10,1132,0.539866,0.512303,0.569201
+beauty,history,long,Qwen3-0.6B CAP,NDCG@10,1132,0.380681,0.357053,0.403666
+beauty,history,long,Qwen3-0.6B CAP,Recall@10,1132,0.549098,0.520603,0.579666
+beauty,history,long,Qwen3-0.6B VD,NDCG@10,1132,0.376853,0.354223,0.39893
+beauty,history,long,Qwen3-0.6B VD,Recall@10,1132,0.540761,0.514654,0.569012
+beauty,history,long,Qwen3-1.7B Text,NDCG@10,1132,0.420985,0.398845,0.443635
+beauty,history,long,Qwen3-1.7B Text,Recall@10,1132,0.626958,0.59934,0.653611
+beauty,history,long,Qwen3-1.7B CAP,NDCG@10,1132,0.422519,0.399007,0.445863
+beauty,history,long,Qwen3-1.7B CAP,Recall@10,1132,0.616372,0.588232,0.64522
+beauty,history,long,Qwen3-1.7B VD,NDCG@10,1132,0.41883,0.396611,0.44196
+beauty,history,long,Qwen3-1.7B VD,Recall@10,1132,0.621349,0.594962,0.647898
+beauty,history,long,Qwen3-4B Text,NDCG@10,1132,0.485708,0.464039,0.507984
+beauty,history,long,Qwen3-4B Text,Recall@10,1132,0.737471,0.712897,0.761206
+beauty,history,long,Qwen3-4B CAP,NDCG@10,1132,0.484542,0.463732,0.505752
+beauty,history,long,Qwen3-4B CAP,Recall@10,1132,0.740769,0.714879,0.766051
+beauty,history,long,Qwen3-4B VD,NDCG@10,1132,0.481495,0.46099,0.502587
+beauty,history,long,Qwen3-4B VD,Recall@10,1132,0.73425,0.709468,0.759411
+beauty_e5,popularity,tail,LRURec order,NDCG@10,237,0.272004,0.225577,0.318332
+beauty_e5,popularity,tail,LRURec order,Recall@10,237,0.42616,0.362869,0.489451
+beauty_e5,popularity,tail,Qwen3-1.7B Text,NDCG@10,237,0.319447,0.27075,0.36219
+beauty_e5,popularity,tail,Qwen3-1.7B Text,Recall@10,237,0.50879,0.446194,0.565401
+beauty_e5,popularity,tail,Qwen3-1.7B CAP,NDCG@10,237,0.322496,0.276024,0.367825
+beauty_e5,popularity,tail,Qwen3-1.7B CAP,Recall@10,237,0.506399,0.44048,0.566605
+beauty_e5,popularity,tail,Qwen3-1.7B VD,NDCG@10,237,0.300737,0.253735,0.344997
+beauty_e5,popularity,tail,Qwen3-1.7B VD,Recall@10,237,0.48045,0.415963,0.541285
+beauty_e5,popularity,mid,LRURec order,NDCG@10,481,0.221095,0.191836,0.252467
+beauty_e5,popularity,mid,LRURec order,Recall@10,481,0.378378,0.336798,0.424116
+beauty_e5,popularity,mid,Qwen3-1.7B Text,NDCG@10,481,0.208106,0.180769,0.238114
+beauty_e5,popularity,mid,Qwen3-1.7B Text,Recall@10,481,0.359234,0.318514,0.399344
+beauty_e5,popularity,mid,Qwen3-1.7B CAP,NDCG@10,481,0.227891,0.199908,0.258057
+beauty_e5,popularity,mid,Qwen3-1.7B CAP,Recall@10,481,0.392733,0.35048,0.433778
+beauty_e5,popularity,mid,Qwen3-1.7B VD,NDCG@10,481,0.226651,0.19773,0.258797
+beauty_e5,popularity,mid,Qwen3-1.7B VD,Recall@10,481,0.384488,0.34119,0.42622
+beauty_e5,popularity,head,LRURec order,NDCG@10,841,0.398974,0.372452,0.425265
+beauty_e5,popularity,head,LRURec order,Recall@10,841,0.633769,0.601635,0.664685
+beauty_e5,popularity,head,Qwen3-1.7B Text,NDCG@10,841,0.21558,0.194295,0.236927
+beauty_e5,popularity,head,Qwen3-1.7B Text,Recall@10,841,0.409823,0.377106,0.442188
+beauty_e5,popularity,head,Qwen3-1.7B CAP,NDCG@10,841,0.224248,0.202774,0.244852
+beauty_e5,popularity,head,Qwen3-1.7B CAP,Recall@10,841,0.418966,0.385489,0.4527
+beauty_e5,popularity,head,Qwen3-1.7B VD,NDCG@10,841,0.225036,0.203105,0.245744
+beauty_e5,popularity,head,Qwen3-1.7B VD,Recall@10,841,0.42937,0.394348,0.461521
+sports,popularity,tail,Qwen3-0.6B Text,NDCG@10,3763,0.321306,0.308741,0.333623
+sports,popularity,tail,Qwen3-0.6B Text,Recall@10,3763,0.515707,0.499808,0.53043
+sports,popularity,tail,Qwen3-0.6B CAP,NDCG@10,3763,0.29176,0.279132,0.304256
+sports,popularity,tail,Qwen3-0.6B CAP,Recall@10,3763,0.46951,0.453447,0.486267
+sports,popularity,tail,Qwen3-0.6B VD,NDCG@10,3763,0.311502,0.2991,0.323932
+sports,popularity,tail,Qwen3-0.6B VD,Recall@10,3763,0.498655,0.482472,0.514119
+sports,popularity,mid,Qwen3-0.6B Text,NDCG@10,3048,0.335824,0.323015,0.349148
+sports,popularity,mid,Qwen3-0.6B Text,Recall@10,3048,0.536717,0.520702,0.554121
+sports,popularity,mid,Qwen3-0.6B CAP,NDCG@10,3048,0.307945,0.29495,0.321768
+sports,popularity,mid,Qwen3-0.6B CAP,Recall@10,3048,0.485999,0.467763,0.504072
+sports,popularity,mid,Qwen3-0.6B VD,NDCG@10,3048,0.333571,0.320381,0.347349
+sports,popularity,mid,Qwen3-0.6B VD,Recall@10,3048,0.526377,0.510394,0.543876
+sports,popularity,head,Qwen3-0.6B Text,NDCG@10,3374,0.331896,0.319602,0.34396
+sports,popularity,head,Qwen3-0.6B Text,Recall@10,3374,0.537821,0.522551,0.554057
+sports,popularity,head,Qwen3-0.6B CAP,NDCG@10,3374,0.298679,0.286182,0.310225
+sports,popularity,head,Qwen3-0.6B CAP,Recall@10,3374,0.47872,0.46332,0.495747
+sports,popularity,head,Qwen3-0.6B VD,NDCG@10,3374,0.315515,0.303134,0.327441
+sports,popularity,head,Qwen3-0.6B VD,Recall@10,3374,0.506885,0.490308,0.523314
+sports,history,short,Qwen3-0.6B Text,NDCG@10,4817,0.333332,0.323504,0.344189
+sports,history,short,Qwen3-0.6B Text,Recall@10,4817,0.532305,0.518534,0.545923
+sports,history,short,Qwen3-0.6B CAP,NDCG@10,4817,0.30309,0.293446,0.313815
+sports,history,short,Qwen3-0.6B CAP,Recall@10,4817,0.478997,0.465966,0.492629
+sports,history,short,Qwen3-0.6B VD,NDCG@10,4817,0.322738,0.312557,0.333191
+sports,history,short,Qwen3-0.6B VD,Recall@10,4817,0.509913,0.496899,0.523647
+sports,history,medium,Qwen3-0.6B Text,NDCG@10,2204,0.335241,0.319746,0.350825
+sports,history,medium,Qwen3-0.6B Text,Recall@10,2204,0.535688,0.516105,0.555956
+sports,history,medium,Qwen3-0.6B CAP,NDCG@10,2204,0.303584,0.288867,0.31819
+sports,history,medium,Qwen3-0.6B CAP,Recall@10,2204,0.489003,0.469038,0.509249
+sports,history,medium,Qwen3-0.6B VD,NDCG@10,2204,0.322827,0.308072,0.33872
+sports,history,medium,Qwen3-0.6B VD,Recall@10,2204,0.522176,0.50216,0.54284
+sports,history,long,Qwen3-0.6B Text,NDCG@10,3164,0.318569,0.305427,0.331161
+sports,history,long,Qwen3-0.6B Text,Recall@10,3164,0.52034,0.503818,0.537045
+sports,history,long,Qwen3-0.6B CAP,NDCG@10,3164,0.289244,0.276543,0.30131
+sports,history,long,Qwen3-0.6B CAP,Recall@10,3164,0.467193,0.450975,0.484312
+sports,history,long,Qwen3-0.6B VD,NDCG@10,3164,0.312046,0.298821,0.324399
+sports,history,long,Qwen3-0.6B VD,Recall@10,3164,0.500613,0.483813,0.51804

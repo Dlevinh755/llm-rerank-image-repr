@@ -1,0 +1,126 @@
+{
+ "beauty/popularity": {
+  "cuts": [
+   7,
+   21
+  ],
+  "groups": {
+   "tail": {
+    "n_users": 1370,
+    "min": 0,
+    "max": 7,
+    "median": 4.0
+   },
+   "mid": {
+    "n_users": 1153,
+    "min": 8,
+    "max": 21,
+    "median": 12.0
+   },
+   "head": {
+    "n_users": 1250,
+    "min": 22,
+    "max": 173,
+    "median": 38.0
+   }
+  }
+ },
+ "beauty/history": {
+  "cuts": [
+   5,
+   9
+  ],
+  "groups": {
+   "short": {
+    "n_users": 1510,
+    "min": 4,
+    "max": 5,
+    "median": 4.0
+   },
+   "medium": {
+    "n_users": 1131,
+    "min": 6,
+    "max": 9,
+    "median": 7.0
+   },
+   "long": {
+    "n_users": 1132,
+    "min": 10,
+    "max": 128,
+    "median": 15.0
+   }
+  }
+ },
+ "beauty_e5/popularity": {
+  "cuts": [
+   7,
+   21
+  ],
+  "groups": {
+   "tail": {
+    "n_users": 237,
+    "share_of_group_in_top50": 0.172992700729927
+   },
+   "mid": {
+    "n_users": 481,
+    "share_of_group_in_top50": 0.417172593235039
+   },
+   "head": {
+    "n_users": 841,
+    "share_of_group_in_top50": 0.6728
+   }
+  }
+ },
+ "sports/popularity": {
+  "cuts": [
+   7,
+   19
+  ],
+  "groups": {
+   "tail": {
+    "n_users": 3763,
+    "min": 0,
+    "max": 7,
+    "median": 4.0
+   },
+   "mid": {
+    "n_users": 3048,
+    "min": 8,
+    "max": 19,
+    "median": 12.0
+   },
+   "head": {
+    "n_users": 3374,
+    "min": 20,
+    "max": 485,
+    "median": 39.0
+   }
+  }
+ },
+ "sports/history": {
+  "cuts": [
+   5,
+   7
+  ],
+  "groups": {
+   "short": {
+    "n_users": 4817,
+    "min": 4,
+    "max": 5,
+    "median": 4.0
+   },
+   "medium": {
+    "n_users": 2204,
+    "min": 6,
+    "max": 7,
+    "median": 6.0
+   },
+   "long": {
+    "n_users": 3164,
+    "min": 8,
+    "max": 203,
+    "median": 11.0
+   }
+  }
+ }
+}
