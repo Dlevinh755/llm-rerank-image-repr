@@ -10,9 +10,17 @@ job() { n=$1; lim=$2; p=$3; shift 3; say "start $n"
   python scripts/run_logged.py --name "$n" --push $p -- timeout $lim "$@"; rc=$?; say "end $n rc=$rc"
   [ $rc -eq 0 ] || say "CANCELLED $n rc=$rc (124 = over the time limit $lim, 90 = run ok but HF push failed)"; return $rc; }
 T06=$P/0.6B_beauty_viu_structured/tuning/0.6B.json; T4=$P/4B_beauty_viu_structured/tuning/4B.json
-n=cont6_beauty_0.6B_caption    # started by session_5090_q4.sh
+n=cont6_beauty_0.6B_text    # started by session_5090_q3.sh
 while pgrep -f "run_logged.py --name $n " > /dev/null; do sleep 5; done
 grep -q "\"name\": \"$n\".*\"rc\": 0" $LD/runs.jsonl && say "end $n rc=0" || say "CANCELLED $n: did not finish with rc=0"
+# run CAP epochs 4-6 unless session_5090_q4.sh already started it (then wait for it)
+n=cont6_beauty_0.6B_caption
+if [ -d outputs/beauty/0.6B_caption_s42_random49_5090_cont6 ]; then
+  while pgrep -f "run_logged.py --name $n " > /dev/null; do sleep 5; done
+  grep -q "\"name\": \"$n\".*\"rc\": 0" $LD/runs.jsonl && say "end $n rc=0" || say "CANCELLED $n: did not finish with rc=0"
+else
+  job $n 2h outputs/beauty/0.6B_caption_s42_random49_5090_cont6 python scripts/run.py --config configs/r5090/cont6_beauty_0.6B_caption.yaml --tuned $T06
+fi
 job cont_beauty_4B_text 150m outputs/beauty/4B_text_s42_random49_5090_cont python scripts/run.py --config configs/r5090/cont_beauty_4B_text.yaml --tuned $T4
 # 4B epochs 3 and 4 (approved by the user, at most epoch 4): only while val NDCG@10 still rises by more than 0.005
 R=outputs/beauty/4B_text_s42_random49_5090_cont
