@@ -1,0 +1,11 @@
+\begin{tabular}{lccccccc}
+\toprule
+Run & Recall@1 & Recall@5 & Recall@10 & Recall@20 & NDCG@5 & NDCG@10 & NDCG@20 \\
+\midrule
+Qwen3-1.7B Text & 0.0397 \scriptsize[0.0340,0.0458] & 0.1142 \scriptsize[0.1044,0.1237] & 0.1691 \scriptsize[0.1571,0.1815] & 0.2491 \scriptsize[0.2354,0.2632] & 0.0770 \scriptsize[0.0699,0.0841] & 0.0946 \scriptsize[0.0876,0.1019] & 0.1147 \scriptsize[0.1072,0.1221] \\
+Qwen3-1.7B CAP & 0.0445 \scriptsize[0.0390,0.0515] & 0.1198 \scriptsize[0.1101,0.1304] & 0.1753 \scriptsize[0.1635,0.1877] & 0.2499 \scriptsize[0.2362,0.2638] & 0.0815 \scriptsize[0.0744,0.0894] & 0.0993 \scriptsize[0.0923,0.1076] & 0.1181 \scriptsize[0.1110,0.1263] \\
+Qwen3-1.7B VD & 0.0432 \scriptsize[0.0372,0.0498] & 0.1141 \scriptsize[0.1047,0.1242] & 0.1749 \scriptsize[0.1637,0.1868] & 0.2521 \scriptsize[0.2382,0.2659] & 0.0784 \scriptsize[0.0715,0.0861] & 0.0979 \scriptsize[0.0909,0.1062] & 0.1173 \scriptsize[0.1100,0.1253] \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% 95% CI: bootstrap over users, 1000 resamples.

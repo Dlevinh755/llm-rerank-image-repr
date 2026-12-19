@@ -1,0 +1,96 @@
+% E1-len: descriptive analysis by prompt-length tertile (VIU-mode tokens), NOT an intervention on length.
+% 1 seed; ~1257 users per tertile, so CIs are wide. Dataset beauty, candidates random49.
+\begin{tabular}{lrrr}
+\toprule
+Tertile & Text & CAP & VD \\ \midrule
+short & 2437 & 3142 & 3884 \\
+medium & 2538 & 3244 & 4067 \\
+long & 2634 & 3344 & 4254 \\
+\bottomrule
+\end{tabular}
+% mean prompt tokens per tertile
+
+\begin{tabular}{llccc}
+\toprule
+Model & Tertile & Text Recall@10 & CAP & VD \\ \midrule
+Qwen3-0.6B & short & 0.5322 \scriptsize[0.5071,0.5608] & 0.5451 \scriptsize[0.5195,0.5735] & 0.5375 \scriptsize[0.5112,0.5645] \\
+Qwen3-0.6B & medium & 0.5281 \scriptsize[0.5016,0.5551] & 0.5400 \scriptsize[0.5122,0.5676] & 0.5434 \scriptsize[0.5143,0.5695] \\
+Qwen3-0.6B & long & 0.5434 \scriptsize[0.5173,0.5690] & 0.5627 \scriptsize[0.5358,0.5880] & 0.5449 \scriptsize[0.5177,0.5696] \\
+Qwen3-1.7B & short & 0.6332 \scriptsize[0.6064,0.6612] & 0.6456 \scriptsize[0.6190,0.6729] & 0.6360 \scriptsize[0.6104,0.6617] \\
+Qwen3-1.7B & medium & 0.6302 \scriptsize[0.6032,0.6568] & 0.6295 \scriptsize[0.6040,0.6570] & 0.6200 \scriptsize[0.5925,0.6462] \\
+Qwen3-1.7B & long & 0.6351 \scriptsize[0.6087,0.6608] & 0.6297 \scriptsize[0.6043,0.6578] & 0.6172 \scriptsize[0.5910,0.6440] \\
+Qwen3-4B & short & 0.7165 \scriptsize[0.6930,0.7422] & 0.7254 \scriptsize[0.7023,0.7495] & 0.7275 \scriptsize[0.7037,0.7519] \\
+Qwen3-4B & medium & 0.7191 \scriptsize[0.6957,0.7443] & 0.7019 \scriptsize[0.6766,0.7268] & 0.6910 \scriptsize[0.6660,0.7158] \\
+Qwen3-4B & long & 0.7117 \scriptsize[0.6873,0.7367] & 0.7182 \scriptsize[0.6952,0.7414] & 0.7134 \scriptsize[0.6897,0.7358] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{llcccc}
+\toprule
+Model & Tertile & $\Delta$Recall@10 CAP$-$Text & $p_W$ & $\Delta$ VD$-$Text & $p_W$ \\ \midrule
+Qwen3-0.6B & short & +0.0129 \scriptsize[-0.0050,+0.0312] & 0.207 & +0.0054 \scriptsize[-0.0119,+0.0230] & 0.435 \\
+Qwen3-0.6B & medium & +0.0119 \scriptsize[-0.0044,+0.0283] & 0.162 & +0.0152 \scriptsize[-0.0023,+0.0328] & 0.094 \\
+Qwen3-0.6B & long & +0.0193 \scriptsize[+0.0013,+0.0373] & 0.037 & +0.0016 \scriptsize[-0.0174,+0.0200] & 0.800 \\
+Qwen3-1.7B & short & +0.0124 \scriptsize[-0.0057,+0.0304] & 0.215 & +0.0028 \scriptsize[-0.0162,+0.0217] & 0.708 \\
+Qwen3-1.7B & medium & -0.0007 \scriptsize[-0.0171,+0.0159] & 0.896 & -0.0101 \scriptsize[-0.0274,+0.0072] & 0.187 \\
+Qwen3-1.7B & long & -0.0053 \scriptsize[-0.0213,+0.0110] & 0.547 & -0.0179 \scriptsize[-0.0351,-0.0006] & 0.045 \\
+Qwen3-4B & short & +0.0090 \scriptsize[-0.0053,+0.0236] & 0.228 & +0.0110 \scriptsize[-0.0031,+0.0259] & 0.126 \\
+Qwen3-4B & medium & -0.0172 \scriptsize[-0.0319,-0.0025] & 0.034 & -0.0282 \scriptsize[-0.0426,-0.0144] & 0.000 \\
+Qwen3-4B & long & +0.0065 \scriptsize[-0.0076,+0.0207] & 0.361 & +0.0017 \scriptsize[-0.0133,+0.0165] & 0.771 \\
+\bottomrule
+\end{tabular}
+% paired bootstrap (10000) by user + Wilcoxon
+
+\begin{tabular}{lcc}
+\toprule
+Model & long$-$short gain CAP$-$Text (Recall@10) & VD$-$Text \\ \midrule
+Qwen3-0.6B & +0.0064 \scriptsize[-0.0192,+0.0323] & -0.0038 \scriptsize[-0.0294,+0.0219] \\
+Qwen3-1.7B & -0.0178 \scriptsize[-0.0417,+0.0062] & -0.0207 \scriptsize[-0.0457,+0.0050] \\
+Qwen3-4B & -0.0025 \scriptsize[-0.0226,+0.0177] & -0.0094 \scriptsize[-0.0302,+0.0115] \\
+\bottomrule
+\end{tabular}
+% interaction: bootstrap resampling users separately in each tertile
+
+\begin{tabular}{llccc}
+\toprule
+Model & Tertile & Text NDCG@10 & CAP & VD \\ \midrule
+Qwen3-0.6B & short & 0.3491 \scriptsize[0.3281,0.3715] & 0.3540 \scriptsize[0.3337,0.3759] & 0.3566 \scriptsize[0.3346,0.3787] \\
+Qwen3-0.6B & medium & 0.3619 \scriptsize[0.3404,0.3844] & 0.3683 \scriptsize[0.3465,0.3907] & 0.3726 \scriptsize[0.3498,0.3954] \\
+Qwen3-0.6B & long & 0.3589 \scriptsize[0.3381,0.3798] & 0.3786 \scriptsize[0.3569,0.4000] & 0.3701 \scriptsize[0.3483,0.3913] \\
+Qwen3-1.7B & short & 0.4126 \scriptsize[0.3923,0.4356] & 0.4127 \scriptsize[0.3934,0.4336] & 0.4118 \scriptsize[0.3921,0.4338] \\
+Qwen3-1.7B & medium & 0.4132 \scriptsize[0.3911,0.4359] & 0.4185 \scriptsize[0.3974,0.4399] & 0.4138 \scriptsize[0.3924,0.4362] \\
+Qwen3-1.7B & long & 0.4162 \scriptsize[0.3950,0.4369] & 0.4194 \scriptsize[0.3973,0.4409] & 0.4090 \scriptsize[0.3873,0.4304] \\
+Qwen3-4B & short & 0.4609 \scriptsize[0.4421,0.4830] & 0.4674 \scriptsize[0.4475,0.4886] & 0.4669 \scriptsize[0.4470,0.4889] \\
+Qwen3-4B & medium & 0.4675 \scriptsize[0.4474,0.4880] & 0.4649 \scriptsize[0.4445,0.4846] & 0.4544 \scriptsize[0.4335,0.4752] \\
+Qwen3-4B & long & 0.4682 \scriptsize[0.4475,0.4890] & 0.4706 \scriptsize[0.4511,0.4900] & 0.4698 \scriptsize[0.4496,0.4893] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{llcccc}
+\toprule
+Model & Tertile & $\Delta$NDCG@10 CAP$-$Text & $p_W$ & $\Delta$ VD$-$Text & $p_W$ \\ \midrule
+Qwen3-0.6B & short & +0.0049 \scriptsize[-0.0062,+0.0160] & 0.368 & +0.0075 \scriptsize[-0.0030,+0.0180] & 0.217 \\
+Qwen3-0.6B & medium & +0.0064 \scriptsize[-0.0039,+0.0169] & 0.261 & +0.0107 \scriptsize[+0.0003,+0.0214] & 0.046 \\
+Qwen3-0.6B & long & +0.0197 \scriptsize[+0.0084,+0.0311] & 0.001 & +0.0112 \scriptsize[-0.0002,+0.0227] & 0.062 \\
+Qwen3-1.7B & short & +0.0001 \scriptsize[-0.0095,+0.0096] & 0.839 & -0.0008 \scriptsize[-0.0110,+0.0094] & 0.974 \\
+Qwen3-1.7B & medium & +0.0053 \scriptsize[-0.0036,+0.0143] & 0.321 & +0.0006 \scriptsize[-0.0093,+0.0105] & 0.755 \\
+Qwen3-1.7B & long & +0.0032 \scriptsize[-0.0062,+0.0128] & 0.523 & -0.0071 \scriptsize[-0.0174,+0.0034] & 0.184 \\
+Qwen3-4B & short & +0.0065 \scriptsize[-0.0011,+0.0143] & 0.237 & +0.0060 \scriptsize[-0.0027,+0.0148] & 0.243 \\
+Qwen3-4B & medium & -0.0026 \scriptsize[-0.0112,+0.0061] & 0.528 & -0.0131 \scriptsize[-0.0219,-0.0044] & 0.001 \\
+Qwen3-4B & long & +0.0024 \scriptsize[-0.0063,+0.0111] & 0.633 & +0.0017 \scriptsize[-0.0074,+0.0109] & 0.939 \\
+\bottomrule
+\end{tabular}
+% paired bootstrap (10000) by user + Wilcoxon
+
+\begin{tabular}{lcc}
+\toprule
+Model & long$-$short gain CAP$-$Text (NDCG@10) & VD$-$Text \\ \midrule
+Qwen3-0.6B & +0.0148 \scriptsize[-0.0008,+0.0306] & +0.0037 \scriptsize[-0.0119,+0.0193] \\
+Qwen3-1.7B & +0.0031 \scriptsize[-0.0105,+0.0168] & -0.0064 \scriptsize[-0.0209,+0.0085] \\
+Qwen3-4B & -0.0041 \scriptsize[-0.0158,+0.0074] & -0.0044 \scriptsize[-0.0170,+0.0081] \\
+\bottomrule
+\end{tabular}
+% interaction: bootstrap resampling users separately in each tertile
+
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% p values are uncorrected; gains with Holm-corrected Wilcoxon p < 0.05 (family: all gains of this table, per metric): 0.6B/long/CAP-Text/NDCG@10, 4B/medium/VD-Text/Recall@10, 4B/medium/VD-Text/NDCG@10

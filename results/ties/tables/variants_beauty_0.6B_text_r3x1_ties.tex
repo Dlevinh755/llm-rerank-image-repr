@@ -1,0 +1,18 @@
+\begin{tabular}{lccccccc}
+\toprule
+Variant & Recall@1 & Recall@5 & Recall@10 & Recall@20 & NDCG@5 & NDCG@10 & NDCG@20 \\
+\midrule
+main & 0.2135 \scriptsize[0.2003,0.2268] & 0.4208 \scriptsize[0.4054,0.4364] & 0.5346 \scriptsize[0.5192,0.5505] & 0.6778 \scriptsize[0.6631,0.6925] & 0.3200 \scriptsize[0.3073,0.3333] & 0.3566 \scriptsize[0.3442,0.3700] & 0.3926 \scriptsize[0.3810,0.4048] \\
+text-fields & 0.2181 \scriptsize[0.2053,0.2306] & 0.4338 \scriptsize[0.4177,0.4499] & 0.5510 \scriptsize[0.5356,0.5672] & 0.6940 \scriptsize[0.6801,0.7088] & 0.3287 \scriptsize[0.3155,0.3416] & 0.3666 \scriptsize[0.3541,0.3796] & 0.4025 \scriptsize[0.3913,0.4145] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{lcccccccc}
+\toprule
+Comparison & $\Delta$NDCG@10 [95\% CI] & $p_{boot}$ & Holm & $p_{Wilcoxon}$ & Holm & $\Delta$R@10 [95\% CI] & $p_{boot}$ Holm & $p_{Wilcoxon}$ Holm \\
+\midrule
+text-fields vs main & +0.0100 \scriptsize[+0.0044,+0.0154] & 0.0014 & 0.0014 & $<$0.0005 & $<$0.0005 & +0.0165 \scriptsize[+0.0070,+0.0261] & 0.0006 & 0.0006 \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% Paired bootstrap over users (10000, resolution 0.0002) and Wilcoxon on expected per-user values; Holm inside this table, per metric.

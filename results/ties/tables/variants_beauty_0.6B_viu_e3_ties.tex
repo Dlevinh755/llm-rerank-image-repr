@@ -1,0 +1,20 @@
+\begin{tabular}{lccccccc}
+\toprule
+Variant & Recall@1 & Recall@5 & Recall@10 & Recall@20 & NDCG@5 & NDCG@10 & NDCG@20 \\
+\midrule
+main & 0.2261 \scriptsize[0.2131,0.2398] & 0.4243 \scriptsize[0.4095,0.4398] & 0.5419 \scriptsize[0.5267,0.5579] & 0.6931 \scriptsize[0.6782,0.7079] & 0.3285 \scriptsize[0.3161,0.3409] & 0.3664 \scriptsize[0.3541,0.3788] & 0.4044 \scriptsize[0.3927,0.4160] \\
+viu-sentence_v1 & 0.2253 \scriptsize[0.2110,0.2383] & 0.4345 \scriptsize[0.4185,0.4503] & 0.5569 \scriptsize[0.5411,0.5732] & 0.7033 \scriptsize[0.6883,0.7176] & 0.3333 \scriptsize[0.3197,0.3465] & 0.3727 \scriptsize[0.3599,0.3852] & 0.4096 \scriptsize[0.3971,0.4210] \\
+viu-structured & 0.2327 \scriptsize[0.2194,0.2456] & 0.4357 \scriptsize[0.4195,0.4513] & 0.5563 \scriptsize[0.5400,0.5718] & 0.7075 \scriptsize[0.6927,0.7217] & 0.3372 \scriptsize[0.3236,0.3507] & 0.3760 \scriptsize[0.3631,0.3894] & 0.4142 \scriptsize[0.4023,0.4261] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{lcccccccc}
+\toprule
+Comparison & $\Delta$NDCG@10 [95\% CI] & $p_{boot}$ & Holm & $p_{Wilcoxon}$ & Holm & $\Delta$R@10 [95\% CI] & $p_{boot}$ Holm & $p_{Wilcoxon}$ Holm \\
+\midrule
+viu-sentence_v1 vs main & +0.0063 \scriptsize[-0.0002,+0.0128] & 0.0590 & 0.0590 & 0.0404 & 0.0404 & +0.0150 \scriptsize[+0.0042,+0.0258] & 0.0120 & 0.0119 \\
+viu-structured vs main & +0.0096 \scriptsize[+0.0038,+0.0155] & 0.0012 & 0.0024 & $<$0.0005 & $<$0.0005 & +0.0143 \scriptsize[+0.0042,+0.0241] & 0.0120 & 0.0106 \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% Paired bootstrap over users (10000, resolution 0.0002) and Wilcoxon on expected per-user values; Holm inside this table, per metric.

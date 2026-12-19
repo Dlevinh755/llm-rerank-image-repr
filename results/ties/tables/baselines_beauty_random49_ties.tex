@@ -1,0 +1,49 @@
+\begin{tabular}{lccccccc}
+\toprule
+Method & Recall@1 & Recall@5 & Recall@10 & Recall@20 & NDCG@5 & NDCG@10 & NDCG@20 \\
+\midrule
+Random & 0.0204 \scriptsize[0.0159,0.0252] & 0.1015 \scriptsize[0.0925,0.1118] & 0.2009 \scriptsize[0.1890,0.2136] & 0.4018 \scriptsize[0.3856,0.4174] & 0.0604 \scriptsize[0.0544,0.0666] & 0.0922 \scriptsize[0.0857,0.0987] & 0.1422 \scriptsize[0.1359,0.1487] \\
+Popularity & 0.0415 \scriptsize[0.0353,0.0484] & 0.1483 \scriptsize[0.1370,0.1607] & 0.2854 \scriptsize[0.2714,0.2995] & 0.4891 \scriptsize[0.4744,0.5032] & 0.0935 \scriptsize[0.0855,0.1018] & 0.1371 \scriptsize[0.1292,0.1456] & 0.1886 \scriptsize[0.1807,0.1967] \\
+LRURec & 0.3432 \scriptsize[0.3279,0.3581] & 0.6287 \scriptsize[0.6128,0.6433] & 0.7456 \scriptsize[0.7307,0.7586] & 0.8601 \scriptsize[0.8487,0.8712] & 0.4926 \scriptsize[0.4780,0.5052] & 0.5303 \scriptsize[0.5170,0.5421] & 0.5592 \scriptsize[0.5468,0.5704] \\
+VBPR & 0.1789 \scriptsize[0.1664,0.1906] & 0.4445 \scriptsize[0.4296,0.4599] & 0.6157 \scriptsize[0.6006,0.6308] & 0.8113 \scriptsize[0.7983,0.8232] & 0.3151 \scriptsize[0.3029,0.3270] & 0.3704 \scriptsize[0.3584,0.3810] & 0.4197 \scriptsize[0.4095,0.4295] \\
+MMGCN & 0.1537 \scriptsize[0.1434,0.1657] & 0.4031 \scriptsize[0.3877,0.4190] & 0.6054 \scriptsize[0.5905,0.6199] & 0.8285 \scriptsize[0.8161,0.8407] & 0.2801 \scriptsize[0.2686,0.2923] & 0.3449 \scriptsize[0.3343,0.3557] & 0.4017 \scriptsize[0.3922,0.4117] \\
+MGCN & 0.1988 \scriptsize[0.1858,0.2107] & 0.4628 \scriptsize[0.4469,0.4779] & 0.6581 \scriptsize[0.6438,0.6716] & 0.8919 \scriptsize[0.8818,0.9009] & 0.3341 \scriptsize[0.3216,0.3468] & 0.3965 \scriptsize[0.3854,0.4079] & 0.4559 \scriptsize[0.4464,0.4653] \\
+VIP5-direct & 0.0268 \scriptsize[0.0217,0.0321] & 0.1484 \scriptsize[0.1370,0.1596] & 0.2848 \scriptsize[0.2703,0.2996] & 0.5058 \scriptsize[0.4907,0.5213] & 0.0871 \scriptsize[0.0801,0.0942] & 0.1306 \scriptsize[0.1233,0.1385] & 0.1860 \scriptsize[0.1790,0.1930] \\
+Qwen3-4B Text & 0.2565 \scriptsize[0.2425,0.2694] & 0.5679 \scriptsize[0.5509,0.5834] & 0.7158 \scriptsize[0.7007,0.7295] & 0.8575 \scriptsize[0.8463,0.8683] & 0.4179 \scriptsize[0.4044,0.4305] & 0.4655 \scriptsize[0.4533,0.4768] & 0.5014 \scriptsize[0.4904,0.5119] \\
+Qwen3-4B CAP & 0.2617 \scriptsize[0.2479,0.2750] & 0.5656 \scriptsize[0.5493,0.5813] & 0.7152 \scriptsize[0.6992,0.7288] & 0.8618 \scriptsize[0.8508,0.8730] & 0.4191 \scriptsize[0.4059,0.4319] & 0.4676 \scriptsize[0.4552,0.4794] & 0.5048 \scriptsize[0.4935,0.5153] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{lcccccccc}
+\toprule
+Comparison & $\Delta$NDCG@10 [95\% CI] & $p_{boot}$ & Holm & $p_{Wilcoxon}$ & Holm & $\Delta$R@10 [95\% CI] & $p_{boot}$ Holm & $p_{Wilcoxon}$ Holm \\
+\midrule
+Qwen3-4B CAP vs Random & +0.3754 \scriptsize[+0.3620,+0.3891] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.5143 \scriptsize[+0.4949,+0.5337] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs Popularity & +0.3305 \scriptsize[+0.3172,+0.3435] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.4298 \scriptsize[+0.4112,+0.4483] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs LRURec & -0.0627 \scriptsize[-0.0753,-0.0503] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & -0.0304 \scriptsize[-0.0463,-0.0144] & 0.0016 & 0.0013 \\
+Qwen3-4B CAP vs VBPR & +0.0972 \scriptsize[+0.0853,+0.1090] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.0995 \scriptsize[+0.0838,+0.1157] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs MMGCN & +0.1227 \scriptsize[+0.1097,+0.1354] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.1098 \scriptsize[+0.0923,+0.1273] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs MGCN & +0.0711 \scriptsize[+0.0590,+0.0832] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.0571 \scriptsize[+0.0406,+0.0732] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs VIP5-direct & +0.3370 \scriptsize[+0.3239,+0.3502] & $<$0.0005 & 0.0016 & $<$0.0005 & $<$0.0005 & +0.4304 \scriptsize[+0.4111,+0.4492] & 0.0016 & $<$0.0005 \\
+Qwen3-4B CAP vs Qwen3-4B Text & +0.0021 \scriptsize[-0.0027,+0.0069] & 0.3926 & 0.3926 & 0.5654 & 0.5654 & -0.0006 \scriptsize[-0.0089,+0.0080] & 0.8818 & 0.9766 \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{lrrcccc}
+\toprule
+Run & tied users (\%) & tied cands & R@10 expected & R@10 [pess., opt.] & NDCG@10 expected & NDCG@10 [pess., opt.] \\
+\midrule
+Random & 0.0 & 1.00 & 0.2009 & [0.2009, 0.2009] & 0.0922 & [0.0922, 0.0922] \\
+Popularity & 56.0 & 2.80 & 0.2854 & [0.2796, 0.2913] & 0.1371 & [0.1347, 0.1395] \\
+LRURec & 0.0 & 0.00 & 0.7456 & [0.7456, 0.7456] & 0.5303 & [0.5303, 0.5303] \\
+VBPR & 0.0 & 0.00 & 0.6157 & [0.6157, 0.6157] & 0.3704 & [0.3704, 0.3704] \\
+MMGCN & 0.0 & 0.00 & 0.6054 & [0.6054, 0.6054] & 0.3449 & [0.3449, 0.3449] \\
+MGCN & 0.0 & 0.00 & 0.6581 & [0.6581, 0.6581] & 0.3965 & [0.3965, 0.3965] \\
+VIP5-direct & 2.8 & 1.03 & 0.2848 & [0.2847, 0.2849] & 0.1306 & [0.1305, 0.1307] \\
+Qwen3-4B Text & 42.9 & 1.99 & 0.7158 & [0.7037, 0.7286] & 0.4655 & [0.4525, 0.4794] \\
+Qwen3-4B CAP & 42.9 & 1.96 & 0.7152 & [0.7037, 0.7273] & 0.4676 & [0.4541, 0.4819] \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% Paired bootstrap over users (10000, resolution 0.0002) and Wilcoxon on expected per-user values; Holm inside this table, per metric.
+% Random and VIP5: the few ties come only from the 5-decimal rounding of the stored scores.

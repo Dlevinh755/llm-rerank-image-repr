@@ -1,0 +1,52 @@
+% E1-len: descriptive analysis by prompt-length tertile (VIU-mode tokens), NOT an intervention on length.
+% 1 seed; ~3395 users per tertile, so CIs are wide. Dataset sports, candidates random49.
+\begin{tabular}{lrrr}
+\toprule
+Tertile & Text & CAP & VD \\ \midrule
+short & 2574 & 3302 & 3219 \\
+medium & 2707 & 3437 & 3390 \\
+long & 2829 & 3562 & 3558 \\
+\bottomrule
+\end{tabular}
+% mean prompt tokens per tertile
+
+\begin{tabular}{llccc}
+\toprule
+Model & Tertile & Text Recall@10 & CAP & VD \\ \midrule
+Qwen3-0.6B & short & 0.5191 \scriptsize[0.5023,0.5351] & 0.4700 \scriptsize[0.4527,0.4869] & 0.5008 \scriptsize[0.4838,0.5174] \\
+Qwen3-0.6B & medium & 0.5235 \scriptsize[0.5070,0.5398] & 0.4705 \scriptsize[0.4536,0.4859] & 0.5076 \scriptsize[0.4907,0.5237] \\
+Qwen3-0.6B & long & 0.5454 \scriptsize[0.5294,0.5616] & 0.4921 \scriptsize[0.4747,0.5080] & 0.5207 \scriptsize[0.5030,0.5365] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{llcccc}
+\toprule
+Model & Tertile & $\Delta$Recall@10 CAP$-$Text & $p_W$ & $\Delta$ VD$-$Text & $p_W$ \\ \midrule
+Qwen3-0.6B & short & -0.0491 \scriptsize[-0.0617,-0.0364] & 0.000 & -0.0183 \scriptsize[-0.0300,-0.0067] & 0.004 \\
+Qwen3-0.6B & medium & -0.0531 \scriptsize[-0.0656,-0.0405] & 0.000 & -0.0160 \scriptsize[-0.0276,-0.0044] & 0.010 \\
+Qwen3-0.6B & long & -0.0533 \scriptsize[-0.0660,-0.0404] & 0.000 & -0.0247 \scriptsize[-0.0367,-0.0128] & 0.000 \\
+\bottomrule
+\end{tabular}
+% paired bootstrap (10000) by user + Wilcoxon
+
+\begin{tabular}{llccc}
+\toprule
+Model & Tertile & Text NDCG@10 & CAP & VD \\ \midrule
+Qwen3-0.6B & short & 0.3187 \scriptsize[0.3063,0.3313] & 0.2938 \scriptsize[0.2820,0.3066] & 0.3117 \scriptsize[0.2992,0.3247] \\
+Qwen3-0.6B & medium & 0.3288 \scriptsize[0.3163,0.3407] & 0.2992 \scriptsize[0.2864,0.3110] & 0.3196 \scriptsize[0.3059,0.3316] \\
+Qwen3-0.6B & long & 0.3400 \scriptsize[0.3279,0.3513] & 0.3037 \scriptsize[0.2912,0.3148] & 0.3270 \scriptsize[0.3147,0.3389] \\
+\bottomrule
+\end{tabular}
+
+\begin{tabular}{llcccc}
+\toprule
+Model & Tertile & $\Delta$NDCG@10 CAP$-$Text & $p_W$ & $\Delta$ VD$-$Text & $p_W$ \\ \midrule
+Qwen3-0.6B & short & -0.0248 \scriptsize[-0.0318,-0.0179] & 0.000 & -0.0070 \scriptsize[-0.0132,-0.0009] & 0.020 \\
+Qwen3-0.6B & medium & -0.0297 \scriptsize[-0.0364,-0.0227] & 0.000 & -0.0092 \scriptsize[-0.0154,-0.0030] & 0.003 \\
+Qwen3-0.6B & long & -0.0363 \scriptsize[-0.0431,-0.0293] & 0.000 & -0.0129 \scriptsize[-0.0194,-0.0064] & 0.000 \\
+\bottomrule
+\end{tabular}
+% paired bootstrap (10000) by user + Wilcoxon
+
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% p values are uncorrected; gains with Holm-corrected Wilcoxon p < 0.05 (family: all gains of this table, per metric): 0.6B/short/CAP-Text/Recall@10, 0.6B/short/VD-Text/Recall@10, 0.6B/short/CAP-Text/NDCG@10, 0.6B/short/VD-Text/NDCG@10, 0.6B/medium/CAP-Text/Recall@10, 0.6B/medium/VD-Text/Recall@10, 0.6B/medium/CAP-Text/NDCG@10, 0.6B/medium/VD-Text/NDCG@10, 0.6B/long/CAP-Text/Recall@10, 0.6B/long/VD-Text/Recall@10, 0.6B/long/CAP-Text/NDCG@10, 0.6B/long/VD-Text/NDCG@10

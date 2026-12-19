@@ -1,0 +1,11 @@
+\begin{tabular}{lcccccccc}
+\toprule
+Comparison & $\Delta$NDCG@10 [95\% CI] & $p_{boot}$ & Holm & $p_{Wilcoxon}$ & Holm & $\Delta$R@10 [95\% CI] & $p_{boot}$ Holm & $p_{Wilcoxon}$ Holm \\
+\midrule
+Qwen3-0.6B CAP vs Text & -0.0303 \scriptsize[-0.0342,-0.0263] & $<$0.0005 & 0.0006 & $<$0.0005 & $<$0.0005 & -0.0518 \scriptsize[-0.0591,-0.0444] & 0.0006 & $<$0.0005 \\
+Qwen3-0.6B VD vs Text & -0.0097 \scriptsize[-0.0134,-0.0061] & $<$0.0005 & 0.0006 & $<$0.0005 & $<$0.0005 & -0.0196 \scriptsize[-0.0265,-0.0129] & 0.0006 & $<$0.0005 \\
+Qwen3-0.6B VD vs CAP & +0.0205 \scriptsize[+0.0167,+0.0244] & $<$0.0005 & 0.0006 & $<$0.0005 & $<$0.0005 & +0.0322 \scriptsize[+0.0250,+0.0391] & 0.0006 & $<$0.0005 \\
+\bottomrule
+\end{tabular}
+% Ties at the target's score are resolved in expectation over a uniformly random order (exact, llm_rerank/ties.py). 1 seed (42).
+% Paired bootstrap over users (10000, resolution 0.0002) and Wilcoxon on expected per-user values; Holm inside this table, per metric.
