@@ -114,3 +114,30 @@ def test_adapters_and_freezing():
     c = m.get_submodule(ctrl[0])
     assert c.adapters["sequential"] is c.adapters["direct"]
     assert c.adapters["direct"].down_sampler.out_features == 512 // 8
+
+
+@pytest.mark.parametrize("patience,stop", [(None, 6), (3, 5)])
+def test_early_stopping(tok, monkeypatch, patience, stop):
+    """Best of both prompts peaks at epoch 2: patience 3 stops after epoch 5 and restores epoch 2; default runs all."""
+    torch = pytest.importorskip("torch")
+    from llm_rerank import candidates as C
+    from llm_rerank.baselines.vip5 import paper_train as T
+    from llm_rerank.baselines.vip5.paper_data import encode_target_texts
+    from llm_rerank.baselines.vip5.paper_model import build_vip5_paper
+    splits = _splits()
+    splits = {u: splits[u] for u in sorted(splits)[:1]}
+    n_items = len(json.loads((DATA / "items.json").read_text(encoding="utf-8")))
+    torch.manual_seed(0)
+    model, _ = build_vip5_paper("t5-small", 512, 2, 8, device=torch.device("cpu"))
+    r10 = iter([.1, .2, .1, .5, .3, .3, .5, .4, .2, .2, .1, .1])          # (sequential, direct) per epoch
+    states = []
+    monkeypatch.setattr(T, "score_rows", lambda m, *a: states.append({k: v.clone() for k, v in m.state_dict().items()}))
+    monkeypatch.setattr(T, "recall10", lambda *a: next(r10))
+    info = T.train_vip5_paper(model, tok, splits, n_items, C.build_val_random49(splits, n_items), torch.zeros(n_items + 1, 512),
+                              encode_target_texts(tok, [str(i) for i in range(n_items + 1)]), torch.device("cpu"),
+                              epochs=6, batch_size=20, accum=1, patience=patience, log=lambda *_: None)
+    assert len(info["log"]) == stop and (info["best_epoch"], info["best_task"]) == (2, "direct")
+    assert ("stop_epoch" in info) == (patience is not None)
+    if patience:
+        assert info["stop_epoch"] == 5 and info["early_stopped"] is True
+    assert all(torch.equal(v, states[3][k]) for k, v in model.state_dict().items())

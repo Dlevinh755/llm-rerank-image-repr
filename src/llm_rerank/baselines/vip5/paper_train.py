@@ -80,8 +80,10 @@ def recall10(scores, rows):
 
 def train_vip5_paper(model, tok, splits, n_items, val_rows, vis_table, item_labels, device, seed=2022, R=2,
                      max_len=1024, epochs=10, batch_size=36, accum=4, lr=1e-3, weight_decay=0.01, warmup_ratio=0.1,
-                     clip=5.0, max_steps=None, eval_tasks=("sequential", "direct"), log=print):
-    """max_steps: stop after this many optimiser steps (CPU smoke test). Returns info incl. best state."""
+                     clip=5.0, max_steps=None, eval_tasks=("sequential", "direct"), log=print, patience=None):
+    """max_steps: stop after this many optimiser steps (CPU smoke test). Returns info incl. best state.
+    patience (default off): stop when the best validation Recall@10 over both prompts has not improved for this many
+    consecutive epochs. The learning-rate schedule is still laid out over all `epochs`."""
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, eps=1e-6)
     pools = pools_for(splits, n_items)
@@ -131,7 +133,12 @@ def train_vip5_paper(model, tok, splits, n_items, val_rows, vis_table, item_labe
         hist.append(rec); log(str(rec))
         if max_steps is not None and steps >= max_steps:
             break
+        if patience is not None and best[1] is not None and ep + 1 - best[1] >= patience:
+            log(f"EARLY STOP after epoch {ep + 1}: no val Recall@10 improvement for {patience} epochs (best epoch {best[1]})")
+            break
     if best_state is not None:
         model.load_state_dict(best_state)
-    return {"best_val_recall@10": best[0], "best_epoch": best[1], "best_task": best[2], "optimizer_steps": steps,
+    stop = {} if patience is None else {"patience": patience, "max_epochs": epochs, "stop_epoch": len(hist),
+                                        "early_stopped": len(hist) < epochs}
+    return {**stop, "best_val_recall@10": best[0], "best_epoch": best[1], "best_task": best[2], "optimizer_steps": steps,
             "samples_per_epoch": n_per_epoch, "train_seconds": time.perf_counter() - t0, "log": hist}

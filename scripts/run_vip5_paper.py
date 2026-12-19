@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--limit-users", type=int, default=None, help="smoke test: seeded user subset")
     ap.add_argument("--max-steps", type=int, default=None, help="smoke test: stop after N optimiser steps")
     ap.add_argument("--out-root", default="outputs")
+    ap.add_argument("--patience", type=int, default=None, help="early stopping on val Recall@10 (best of both prompts); default off")
     ap.add_argument("--tag", default="", help="suffix of the run directory, e.g. 5090")
     a = ap.parse_args()
     torch.manual_seed(a.train_seed); np.random.seed(a.train_seed)
@@ -75,7 +76,7 @@ def main():
     bench.reset_peak()
     info = train_vip5_paper(model, tok, splits, n_items, val_rows, vis_table, item_labels, dev, seed=a.train_seed,
                             R=a.n_vis, max_len=a.max_len, epochs=a.epochs, batch_size=a.batch_size, accum=a.accum,
-                            lr=a.lr, max_steps=a.max_steps)
+                            lr=a.lr, max_steps=a.max_steps, patience=a.patience)
     by_prompt, all_scores = {}, {}
     with bench.Timer() as t:
         for task in ("sequential", "direct"):

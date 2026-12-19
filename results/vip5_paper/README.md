@@ -120,6 +120,10 @@ python scripts/aggregate_baselines.py --baselines random popularity lrurec vbpr 
 Report the test metrics of the prompt chosen on validation, in `metrics.json`. The other prompt is shown only for
 transparency.
 
+**Early stopping (RTX 5090 run).** The 5090 run uses `--patience 3`: training stops when the best validation R@10 of the two
+prompts has not improved for 3 consecutive epochs, with at most 10 epochs; the learning-rate schedule is still laid out over
+10 epochs. `efficiency.json` records `stop_epoch` and `best_epoch`. The flag is off by default.
+
 ## Text for the paper (to fill in after the run)
 
 > *VIP5* follows the official implementation of Geng et al. (2023): a frozen T5-small backbone with shared
