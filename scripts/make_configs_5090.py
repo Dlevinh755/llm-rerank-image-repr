@@ -38,3 +38,8 @@ for s, m, ep in (("0.6B", "text", 2), ("0.6B", "caption", 2), ("4B", "text", 1))
     c.train.micro_batch_size, c.train.gradient_checkpointing = TrainCfg().micro_batch_size, TrainCfg().gradient_checkpointing
     c.score = ScoreCfg()
     dump_config(c, OUT / f"cont_beauty_{s}_{m}.yaml"); print("cont", s, m, ep, "->", c.out_dir())
+for m in ("text", "caption"):     # epochs 4-6: continue the epoch-3 adapter of the 5090_cont run (LR restarts once more)
+    c = load_config(OUT / f"cont_beauty_0.6B_{m}.yaml")
+    c.tag, c.train.epochs, c.init_epochs = "5090_cont6", 3, 3
+    c.init_adapter = f"outputs/beauty/0.6B_{m}_s42_random49_5090_cont/epochs/epoch3/adapter"
+    dump_config(c, OUT / f"cont6_beauty_0.6B_{m}.yaml"); print("cont6", m, "->", c.out_dir())
