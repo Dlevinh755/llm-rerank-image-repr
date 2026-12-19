@@ -43,3 +43,9 @@ for m in ("text", "caption"):     # epochs 4-6: continue the epoch-3 adapter of 
     c.tag, c.train.epochs, c.init_epochs = "5090_cont6", 3, 3
     c.init_adapter = f"outputs/beauty/0.6B_{m}_s42_random49_5090_cont/epochs/epoch3/adapter"
     dump_config(c, OUT / f"cont6_beauty_0.6B_{m}.yaml"); print("cont6", m, "->", c.out_dir())
+for ep in (3, 4):                # 4B Text epochs 3 and 4: run only if the previous epoch raised val NDCG@10 by > 0.005
+    c = load_config(OUT / "cont_beauty_4B_text.yaml")
+    prev = "5090_cont" if ep == 3 else "5090_cont_e3"
+    c.tag, c.train.epochs, c.init_epochs = f"5090_cont_e{ep}", 1, ep - 1
+    c.init_adapter = f"outputs/beauty/4B_text_s42_random49_{prev}/epochs/epoch{ep - 1}/adapter"
+    dump_config(c, OUT / f"cont_e{ep}_beauty_4B_text.yaml"); print("4B epoch", ep, "->", c.out_dir())
