@@ -47,6 +47,7 @@ class RunCfg:
     limit_users: Optional[int] = None    # smoke test (G6): seeded random subset of SCORED users
     train_limit_users: Optional[int] = None  # smoke test: users used for training (default = limit_users)
     tag: str = ""                        # suffix for ablation runs
+    val_each_epoch: bool = False         # convergence check: score val after every epoch, test with the best one
     train: TrainCfg = field(default_factory=TrainCfg)
     score: ScoreCfg = field(default_factory=ScoreCfg)
 
@@ -80,4 +81,7 @@ def load_config(path) -> RunCfg:
 
 
 def dump_config(cfg: RunCfg, path):
-    Path(path).write_text(yaml.safe_dump(asdict(cfg), sort_keys=False), encoding="utf-8")
+    d = asdict(cfg)
+    if not d["val_each_epoch"]:           # off by default: config.yaml of ordinary runs stays exactly as before
+        d.pop("val_each_epoch")
+    Path(path).write_text(yaml.safe_dump(d, sort_keys=False), encoding="utf-8")

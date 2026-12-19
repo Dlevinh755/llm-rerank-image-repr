@@ -40,7 +40,13 @@ def main():
 
     cfg = load_config(a.config)
     tuned = apply_tuned(cfg, a.tuned, a.out_root)      # micro-batch / checkpointing / score batch only
-    out = cfg.out_dir(a.out_root); out.mkdir(parents=True, exist_ok=True)
+    out = cfg.out_dir(a.out_root)
+    if cfg.val_each_epoch:
+        if cfg.candidates != "random49" or a.stage != "all" or a.retrain:
+            sys.exit("val_each_epoch needs candidates random49 and --stage all, without --retrain")
+        if out.exists():
+            sys.exit(f"{out} exists: a convergence run never overwrites a run (move it away or change the tag)")
+    out.mkdir(parents=True, exist_ok=True)
     dump_config(cfg, out / "config.yaml")               # resolved config (after tuning)
     if tuned:
         (out / "tuned.json").write_text(json.dumps(tuned, indent=1)); print("tuned:", tuned)
@@ -58,6 +64,11 @@ def main():
     model, tok = load_base(cfg.model_id)
     label_ids = label_token_ids(tok)
     max_len = cfg.train.max_seq_length
+
+    if cfg.val_each_epoch:                              # convergence check (default off), see convergence.py
+        from llm_rerank import convergence
+        convergence.run(cfg, model, tok, store, pcfg, label_ids, data, out, mon)
+        return
 
     # ---- adapter: train (random49) or reuse (lrurec50 / stage=score) ----
     adapter_dir = out / "adapter"

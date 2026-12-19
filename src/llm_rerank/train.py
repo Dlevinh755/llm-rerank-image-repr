@@ -57,8 +57,10 @@ def add_lora(model, tcfg):
     return get_peft_model(model, cfg)
 
 
-def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda", log=print):
-    """examples: output of build_examples (all with a gold label_id). Returns (model, stats)."""
+def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda", log=print, on_step=None, on_epoch_end=None):
+    """examples: output of build_examples (all with a gold label_id). Returns (model, stats).
+    Optional hooks (default off, the training itself is unchanged): on_step(step, epoch, loss, lr) after every optimizer
+    step, on_epoch_end(epoch, model) after every epoch (1-based); the hook may call model.eval()."""
     from transformers import get_cosine_schedule_with_warmup
     assert all(e["label_id"] is not None for e in examples), "train examples must contain the target"
     model = add_lora(model, tcfg)
@@ -93,7 +95,12 @@ def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda",
             opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
             step += 1
             losses.append(loss_sum)
+            if on_step is not None:
+                on_step(step, ep + 1, loss_sum, sched.get_last_lr()[0])
             if step % 20 == 0 or step == total_steps:
                 log(f"step {step}/{total_steps} loss {np.mean(losses[-20:]):.4f} lr {sched.get_last_lr()[0]:.2e}")
+        if on_epoch_end is not None:
+            on_epoch_end(ep + 1, model)
+            model.train()
     model.eval()
     return model, {"steps": step, "final_loss_mean20": float(np.mean(losses[-20:])), "losses": losses}
