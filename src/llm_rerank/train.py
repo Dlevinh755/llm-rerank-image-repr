@@ -57,13 +57,32 @@ def add_lora(model, tcfg):
     return get_peft_model(model, cfg)
 
 
-def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda", log=print, on_step=None, on_epoch_end=None):
+def load_adapter(model, path, device="cuda"):
+    """Copy a saved LoRA adapter into an already LoRA-wrapped model; raises unless every LoRA tensor is covered."""
+    from peft import set_peft_model_state_dict
+    from peft.utils import load_peft_weights
+    sd = load_peft_weights(str(path), device=str(device))
+    n_lora = sum("lora_" in k for k, _ in model.named_parameters())
+    res = set_peft_model_state_dict(model, sd)
+    if len(sd) != n_lora or res.unexpected_keys:
+        raise ValueError(f"adapter {path}: {len(sd)} tensors for {n_lora} LoRA parameters, unexpected {res.unexpected_keys[:3]}")
+
+
+def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda", log=print, on_step=None, on_epoch_end=None,
+               init_adapter=None, init_epochs=0, on_start=None):
     """examples: output of build_examples (all with a gold label_id). Returns (model, stats).
     Optional hooks (default off, the training itself is unchanged): on_step(step, epoch, loss, lr) after every optimizer
-    step, on_epoch_end(epoch, model) after every epoch (1-based); the hook may call model.eval()."""
+    step, on_epoch_end(epoch, model) after every epoch (1-based); the hook may call model.eval().
+    init_adapter: continue from a saved LoRA adapter that was trained init_epochs epochs with the same seed. Optimizer and
+    schedule are NEW (warmup + cosine over tcfg.epochs, the EXTRA epochs); the data order continues with the next
+    permutation of the same generator. on_start(model) is called once before the first step."""
     from transformers import get_cosine_schedule_with_warmup
     assert all(e["label_id"] is not None for e in examples), "train examples must contain the target"
     model = add_lora(model, tcfg)
+    if init_adapter is not None:
+        load_adapter(model, init_adapter, device)
+    if on_start is not None:
+        on_start(model)
     model.train()
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=tcfg.lr, weight_decay=tcfg.weight_decay)
@@ -73,6 +92,8 @@ def train_lora(model, tok, examples: List[Dict], tcfg, seed: int, device="cuda",
     sched = get_cosine_schedule_with_warmup(opt, tcfg.warmup_steps, total_steps)
     g = torch.Generator().manual_seed(seed)
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    for _ in range(init_epochs):
+        torch.randperm(n, generator=g)          # orders already used by the epochs of init_adapter
     losses, step = [], 0
     for ep in range(tcfg.epochs):
         perm = torch.randperm(n, generator=g).tolist()

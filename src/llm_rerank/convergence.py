@@ -6,6 +6,10 @@ validation item of every user against 49 negatives (candidates.build_val_random4
 are exact expectations under random tie-breaking (ties.py). Test is also scored for the other epochs, for the
 per-epoch table only: it is computed after the selection and never used by it.
 
+Continuation (init_adapter + init_epochs): load a finished adapter, score it first (its epoch number = init_epochs, it is
+also a candidate for the selection), then train train.epochs EXTRA epochs with a new optimizer and a new warmup + cosine
+schedule. This is "n epochs, then trained further", NOT the same as training n + k epochs from scratch.
+
 Files in the run directory: train_steps.csv (step, epoch, loss, lr; live), train_loss.json, epochs/epoch<k>/{adapter,
 val_rankings.jsonl, test_rankings.jsonl}, epochs.json (per-epoch metrics + selection); adapter/, rankings.jsonl and
 metrics.json (selected epoch, same stable-sort metrics as run.py) and metrics_ties.json (expected metrics)."""
@@ -22,7 +26,7 @@ from .metrics import metrics_from_ranks
 from .score import rank_of_target, score_examples
 from .store import load_splits
 from .ties import tie_counts, tie_metrics
-from .train import train_lora
+from .train import load_adapter, train_lora
 
 
 def ranking_rows(rows, scores, ex) -> List[dict]:
@@ -47,12 +51,6 @@ def best_epoch(records: List[dict], metric="NDCG@10") -> int:
     return max(records, key=lambda r: (r["val"][metric], -r["epoch"]))["epoch"]
 
 
-def _set_adapter(model, path, device):
-    from peft import set_peft_model_state_dict
-    from peft.utils import load_peft_weights
-    set_peft_model_state_dict(model, load_peft_weights(str(path), device=str(device)))
-
-
 def _free():
     import torch
     if torch.cuda.is_available():
@@ -72,6 +70,7 @@ def run(cfg, model, tok, store, pcfg, label_ids, data, out, mon=None, device="cu
     val_ex, test_ex = examples(val_rows), examples(test_rows)
     eff = {"train_prompt_tokens": bench.token_stats([len(e["ids"]) for e in train_ex]), "train_n": len(train_ex)}
     epochs, recs_test = [], {}
+    n0 = cfg.init_epochs if cfg.init_adapter else 0                           # epoch numbers are cumulative
     peaks = {"train": 0.0, "score": 0.0}
 
     def score(rows, ex, path):
@@ -86,50 +85,63 @@ def run(cfg, model, tok, store, pcfg, label_ids, data, out, mon=None, device="cu
     steps_file.write("step,epoch,loss,lr\n")
 
     def on_step(step, ep, loss, lr):
-        steps_file.write(f"{step},{ep},{loss:.6f},{lr:.6e}\n"); steps_file.flush()
+        steps_file.write(f"{step},{n0 + ep},{loss:.6f},{lr:.6e}\n"); steps_file.flush()
 
-    def on_epoch_end(ep, m):
-        timer.__exit__()
-        peaks["train"] = max(peaks["train"], bench.peak_vram_gb())
+    def record(ep, m, train_seconds):
         d = out / "epochs" / f"epoch{ep}"
         m.save_pretrained(str(d / "adapter"))
         recs, secs = score(val_rows, val_ex, d / "val_rankings.jsonl")
-        epochs.append({"epoch": ep, "val": expected_metrics(recs), "train_seconds": timer.elapsed, "val_seconds": secs})
+        epochs.append({"epoch": ep, "val": expected_metrics(recs), "train_seconds": train_seconds, "val_seconds": secs})
         (out / "epochs.json").write_text(json.dumps({"epochs": epochs}, indent=1))
         log(f"epoch {ep}: val NDCG@10 {epochs[-1]['val']['NDCG@10']:.4f} R@10 {epochs[-1]['val']['Recall@10']:.4f}")
         mark("train"); _free(); bench.reset_peak(); timer.__enter__()
 
+    def on_start(m):
+        if cfg.init_adapter:
+            record(n0, m, 0.0)
+
+    def on_epoch_end(ep, m):
+        timer.__exit__()
+        peaks["train"] = max(peaks["train"], bench.peak_vram_gb())
+        record(n0 + ep, m, timer.elapsed)
+
     mark("train"); bench.reset_peak()
     timer = bench.Timer(); timer.__enter__()
     try:
-        model, tstats = train_lora(model, tok, train_ex, cfg.train, cfg.seed, device, log, on_step, on_epoch_end)
+        model, tstats = train_lora(model, tok, train_ex, cfg.train, cfg.seed, device, log, on_step, on_epoch_end,
+                                   cfg.init_adapter, n0, on_start)
     finally:
         steps_file.close()
     (out / "train_loss.json").write_text(json.dumps(tstats["losses"]))
 
     sel = best_epoch(epochs)                                                  # validation only, before any test score
-    n_tr = len(tstats["losses"]) // len(epochs)
+    n_tr = len(tstats["losses"]) // cfg.train.epochs
     for e in epochs:
         k = e["epoch"]
         d = out / "epochs" / f"epoch{k}"
-        _set_adapter(model, d / "adapter", device)
+        load_adapter(model, d / "adapter", device)
         recs_test[k], e["test_seconds"] = score(test_rows, test_ex, d / "test_rankings.jsonl")
         e["test"] = expected_metrics(recs_test[k])
-        e["train_loss_mean"] = float(np.mean(tstats["losses"][(k - 1) * n_tr: k * n_tr]))
-        e["train_loss_last20"] = float(np.mean(tstats["losses"][(k - 1) * n_tr: k * n_tr][-20:]))
+        if k > n0:
+            L = tstats["losses"][(k - n0 - 1) * n_tr: (k - n0) * n_tr]
+            e["train_loss_mean"], e["train_loss_last20"] = float(np.mean(L)), float(np.mean(L[-20:]))
         log(f"epoch {k}: test NDCG@10 {e['test']['NDCG@10']:.4f} R@10 {e['test']['Recall@10']:.4f}{'  <- selected on val' if k == sel else ''}")
-    res = {"best_epoch": sel, "selection": "val NDCG@10 (expected under random tie-breaking), earliest on a tie", "epochs": epochs}
+    res = {"best_epoch": sel, "selection": "val NDCG@10 (expected under random tie-breaking), earliest on a tie",
+           "schedule": {"lr": cfg.train.lr, "warmup_steps": cfg.train.warmup_steps, "shape": "linear warmup, cosine to 0",
+                        "over_steps": tstats["steps"], "optimizer": "new AdamW"},
+           "init_adapter": cfg.init_adapter, "init_epochs": n0, "epochs": epochs}
     (out / "epochs.json").write_text(json.dumps(res, indent=1))
 
     shutil.copytree(out / "epochs" / f"epoch{sel}" / "adapter", out / "adapter")
     C.write_jsonl(recs_test[sel], out / "rankings.jsonl")
     info = {"n_users": len(test_rows), "candidates": cfg.candidates, "mode": cfg.mode, "size": cfg.size, "seed": cfg.seed,
-            "dataset": cfg.dataset, "epoch": sel, "epochs_trained": len(epochs)}
+            "dataset": cfg.dataset, "epoch": sel, "epochs_trained": n0 + cfg.train.epochs}
     (out / "metrics.json").write_text(json.dumps({**metrics_from_ranks([r["rank"] for r in recs_test[sel]]), **info}, indent=1))
-    (out / "metrics_ties.json").write_text(json.dumps({**epochs[sel - 1]["test"], **info}, indent=1))
+    best = next(e for e in epochs if e["epoch"] == sel)
+    (out / "metrics_ties.json").write_text(json.dumps({**best["test"], **info}, indent=1))
     eff.update({"train_seconds": sum(e["train_seconds"] for e in epochs), "train_steps": tstats["steps"],
                 "train_peak_vram_gb": peaks["train"], "score_peak_vram_gb": peaks["score"],
-                "score_seconds": epochs[sel - 1]["test_seconds"],
+                "score_seconds": best["test_seconds"],
                 "score_prompt_tokens": bench.token_stats([len(e["ids"]) for e in test_ex])})
     if mon is not None:
         eff.update(mon.stop())

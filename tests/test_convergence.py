@@ -78,7 +78,27 @@ def test_expected_metrics_handle_ties():
     assert m["Recall@10"] == pytest.approx(0.2)
 
 
-def test_end_to_end(tmp_path, monkeypatch):
+def test_continuation_starts_from_adapter_with_new_schedule_and_next_order(tmp_path):
+    torch.manual_seed(42)
+    m, _ = train_lora(tiny(), Tok(), examples(), tcfg(1), 42, "cpu", log=lambda *_: None)
+    m.save_pretrained(str(tmp_path / "a"))
+    first = {k: v.detach().clone() for k, v in m.named_parameters() if "lora_" in k}
+    start, lrs = {}, []
+    got, _ = train(2, init_adapter=tmp_path / "a", init_epochs=1, on_step=lambda *a: lrs.append(a[3]),
+                   on_start=lambda m: start.update({k: v.detach().clone() for k, v in m.named_parameters() if "lora_" in k}))
+    assert all(torch.equal(first[k], start[k]) for k in first) and any(not torch.equal(first[k], got[k]) for k in first)
+    assert len(lrs) == 6 and max(lrs) > 1e-4 and lrs[-1] < 1e-12
+    same, _ = train(2, init_adapter=tmp_path / "a", init_epochs=0)          # repeats epoch 1's order: a different result
+    assert any(not torch.equal(same[k], got[k]) for k in got)
+
+
+def test_init_adapter_needs_val_each_epoch(tmp_path):
+    (tmp_path / "c.yaml").write_text("init_adapter: x\ninit_epochs: 1\n")
+    with pytest.raises(ValueError):
+        load_config(tmp_path / "c.yaml")
+
+
+def make_data(tmp_path, monkeypatch):
     n_items = 80
     splits = {u: {"train": [u, u + 1, u + 2, u + 3], "val": [u + 4], "test": [u + 5]} for u in range(1, 13)}
     data, out = tmp_path / "d", tmp_path / "out"
@@ -94,9 +114,14 @@ def test_end_to_end(tmp_path, monkeypatch):
 
     class Store:
         def n_items(self): return n_items
+    return splits, data, out, Store()
+
+
+def test_end_to_end(tmp_path, monkeypatch):
+    splits, data, out, store = make_data(tmp_path, monkeypatch)
     cfg = RunCfg(train=tcfg(3), val_each_epoch=True, tag="t")
     torch.manual_seed(42)
-    res = convergence.run(cfg, tiny(), Tok(), Store(), PromptCfg(), LAB, data, out, device="cpu", log=lambda *_: None)
+    res = convergence.run(cfg, tiny(), Tok(), store, PromptCfg(), LAB, data, out, device="cpu", log=lambda *_: None)
     assert [e["epoch"] for e in res["epochs"]] == [1, 2, 3]
     k = res["best_epoch"]
     assert k == int(np.argmax([e["val"]["NDCG@10"] for e in res["epochs"]])) + 1
@@ -113,3 +138,18 @@ def test_end_to_end(tmp_path, monkeypatch):
     assert (out / "rankings.jsonl").read_text() == (out / "epochs" / f"epoch{k}" / "test_rankings.jsonl").read_text()
     assert len((out / "train_steps.csv").read_text().splitlines()) == 1 + 2 * 3
     assert json.loads((out / "metrics_ties.json").read_text())["epoch"] == k
+
+
+def test_end_to_end_continuation(tmp_path, monkeypatch):
+    _, data, out, store = make_data(tmp_path, monkeypatch)
+    kw = dict(device="cpu", log=lambda *_: None)
+    one = convergence.run(RunCfg(train=tcfg(1), val_each_epoch=True), tiny(), Tok(), store, PromptCfg(), LAB, data, out, **kw)
+    out2 = tmp_path / "out2"; out2.mkdir()
+    cfg = RunCfg(train=tcfg(2), val_each_epoch=True, init_adapter=str(out / "adapter"), init_epochs=1)
+    res = convergence.run(cfg, tiny(), Tok(), store, PromptCfg(), LAB, data, out2, **kw)
+    assert [e["epoch"] for e in res["epochs"]] == [1, 2, 3]
+    assert res["epochs"][0]["val"] == one["epochs"][0]["val"] and res["epochs"][0]["test"] == one["epochs"][0]["test"]
+    assert "train_loss_mean" not in res["epochs"][0] and "train_loss_mean" in res["epochs"][2]
+    rows = (out2 / "train_steps.csv").read_text().splitlines()[1:]
+    assert [r.split(",")[1] for r in rows] == ["2", "2", "3", "3"]
+    assert json.loads((out2 / "metrics_ties.json").read_text())["epoch"] == res["best_epoch"]

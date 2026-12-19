@@ -48,6 +48,8 @@ class RunCfg:
     train_limit_users: Optional[int] = None  # smoke test: users used for training (default = limit_users)
     tag: str = ""                        # suffix for ablation runs
     val_each_epoch: bool = False         # convergence check: score val after every epoch, test with the best one
+    init_adapter: Optional[str] = None   # with val_each_epoch: continue from this adapter (train.epochs = EXTRA epochs)
+    init_epochs: int = 0                 # epochs init_adapter was trained for
     train: TrainCfg = field(default_factory=TrainCfg)
     score: ScoreCfg = field(default_factory=ScoreCfg)
 
@@ -77,6 +79,8 @@ def load_config(path) -> RunCfg:
         raise ValueError("mode must be text|caption|viu")
     if cfg.candidates not in ("random49", "lrurec50"):
         raise ValueError("candidates must be random49|lrurec50")
+    if cfg.init_adapter is not None and not (cfg.val_each_epoch and cfg.init_epochs >= 1):
+        raise ValueError("init_adapter needs val_each_epoch: true and init_epochs >= 1")
     return cfg
 
 
@@ -84,4 +88,6 @@ def dump_config(cfg: RunCfg, path):
     d = asdict(cfg)
     if not d["val_each_epoch"]:           # off by default: config.yaml of ordinary runs stays exactly as before
         d.pop("val_each_epoch")
+    if d["init_adapter"] is None:
+        d.pop("init_adapter"); d.pop("init_epochs")
     Path(path).write_text(yaml.safe_dump(d, sort_keys=False), encoding="utf-8")

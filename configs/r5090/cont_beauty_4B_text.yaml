@@ -11,10 +11,12 @@ max_history: 5
 adapter_from: null
 limit_users: null
 train_limit_users: null
-tag: 5090_conv
+tag: 5090_cont
 val_each_epoch: true
+init_adapter: outputs/beauty/4B_text_s42_random49/adapter
+init_epochs: 1
 train:
-  epochs: 2
+  epochs: 1
   lr: 0.0005
   batch_size: 16
   micro_batch_size: 4

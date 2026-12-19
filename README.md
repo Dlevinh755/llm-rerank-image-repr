@@ -22,6 +22,15 @@ Ported from `seqreraking4rec` @ 47bf958 (read-only; nothing is pushed there).
 * `results/vbpr_full/`: VBPR with item and visual bias (`run_baseline.py --method vbpr_full`), new Table 5 `*_full.tex`.
 * `results/subgroups/`: post hoc subgroups (item popularity, history length); 4B beats LRURec only for tail items.
 
+## Convergence check on the RTX 5090 (2026-12-19)
+Diagnostic only: is the 1-epoch model converged? `configs/r5090/cont_*.yaml` load the H100 1-epoch adapter (Beauty, seed 42,
+random49; 0.6B Text, 0.6B CAP, 4B Text), score it on validation (val item + 49 negatives, `build_val_random49`) and test, and
+**train it further**: 2 extra epochs (0.6B) or 1 (4B). **This is "1 epoch, then trained further", NOT equivalent to training
+2-3 epochs from scratch**: the optimizer state is new and the learning rate restarts (AdamW, lr 5e-4, 10 warmup steps, cosine to
+0 over the extra epochs). The data order continues with the next permutations of seed 42. All other hyper-parameters are
+unchanged. Epochs are selected on validation NDCG@10 (expected under ties); code: `convergence.py`, option `val_each_epoch`
+(off by default). Runs: `outputs/beauty/*_5090_cont/`. Do not use these as main results.
+
 ## Baselines (Table 5) - rerun on the SAME fixed candidates (decision 2026-12-18)
 All baselines are scored on `test_random49.jsonl` and write the same `rankings.jsonl`, so CIs and paired
 tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggregate_baselines.py`).

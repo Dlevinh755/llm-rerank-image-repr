@@ -29,9 +29,12 @@ for m in ("text", "caption"):                           # B4 (waits for approval
 derive("beauty/4B_viu_s42_random49", "b4_beauty_4B_viu_anchor")          # B4: same-machine reference for R3-x2
 for t in ("viu-len-matched", "viu-sentence_v1", "viu-structured"):       # B4: R3-x2 = the 0.6B E2/E3 settings on 4B
     derive(f"beauty/0.6B_viu_s42_random49_{t}", f"b4_beauty_4B_{t}", tag=f"{t}-5090", size="4B")
-for s, m, ep in (("0.6B", "text", 3), ("0.6B", "caption", 3), ("4B", "text", 2)):   # convergence check (val_each_epoch)
-    c = load_config(SRC / f"beauty/{s}_{m}_s42_random49" / "config.yaml")
-    c.tag, c.val_each_epoch, c.train.epochs = "5090_conv", True, ep
+# convergence check: continue the H100 1-epoch adapters (1 epoch, then trained further; ep = EXTRA epochs)
+for s, m, ep in (("0.6B", "text", 2), ("0.6B", "caption", 2), ("4B", "text", 1)):
+    src = SRC / f"beauty/{s}_{m}_s42_random49"
+    c = load_config(src / "config.yaml")
+    c.tag, c.val_each_epoch, c.train.epochs = "5090_cont", True, ep
+    c.init_adapter, c.init_epochs = (src / "adapter").as_posix(), 1
     c.train.micro_batch_size, c.train.gradient_checkpointing = TrainCfg().micro_batch_size, TrainCfg().gradient_checkpointing
     c.score = ScoreCfg()
-    dump_config(c, OUT / f"conv_beauty_{s}_{m}.yaml"); print("conv", s, m, ep, "->", c.out_dir())
+    dump_config(c, OUT / f"cont_beauty_{s}_{m}.yaml"); print("cont", s, m, ep, "->", c.out_dir())
