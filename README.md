@@ -16,6 +16,11 @@ Ported from `seqreraking4rec` @ 47bf958 (read-only; nothing is pushed there).
 * 2026-12-18 (later): E1-len (`prompt_tokens` in rankings + `analyze_length.py`), MGCN completed (MiniLM text features,
   30-min budget, sanity gate, in plan `baselines`), optional R3-x1/R3-x2 configs and plans.
 
+## Re-analyses on CPU (2026-12-19)
+* `results/ties/`: expected metrics under random tie-breaking (bf16 score ties), bounds, Holm-corrected tests. Use the `*_ties.tex` tables.
+* `results/e5_vs_lrurec/`: E5 against LRURec's own order (the LLM re-rankers are worse), post hoc RRF.
+* `results/vbpr_full/`: VBPR with item and visual bias (`run_baseline.py --method vbpr_full`), new Table 5 `*_full.tex`.
+
 ## Baselines (Table 5) - rerun on the SAME fixed candidates (decision 2026-12-18)
 All baselines are scored on `test_random49.jsonl` and write the same `rankings.jsonl`, so CIs and paired
 tests work exactly as for the LLM runs (`scripts/run_baseline.py`, `scripts/aggregate_baselines.py`).

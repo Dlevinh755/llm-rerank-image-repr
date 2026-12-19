@@ -158,3 +158,44 @@ def test_train_bpr_time_limit():
     info = train_bpr(m, train, val, I, exclude, 42, torch.device("cpu"), epochs=50, patience=50, batch_size=16,
                      log=lambda *_: None, max_seconds=0.0)
     assert info["timed_out"] and info["epochs_run"] == 1 and info["best_epoch"] == 1
+
+
+def _vbpr_pair():
+    import torch
+    from llm_rerank.baselines.vbpr import VBPR, VBPRFull
+    f = torch.randn(12, 6, generator=torch.Generator().manual_seed(0))
+    out = []
+    for cls in (VBPR, VBPRFull):
+        torch.manual_seed(1)
+        out.append(cls(5, 12, f, 4, 4))
+    return out
+
+
+def test_vbpr_full_starts_as_vbpr_and_adds_the_paper_biases():
+    import torch
+    old, full = _vbpr_pair()
+    u = torch.arange(5)
+    assert torch.equal(old.all_scores(u), full.all_scores(u))            # zero biases = old model, same init
+    with torch.no_grad():
+        full.item_bias.copy_(torch.arange(12.0))
+        full.visual_bias.fill_(0.5)
+    bias = torch.arange(12.0) + 0.5 * full.visual_features.sum(1)        # beta_i + beta'.f_i
+    assert torch.allclose(full.all_scores(u), old.all_scores(u) + bias, atol=1e-5)
+    i = torch.tensor([0, 3, 7, 11, 2])
+    assert torch.allclose(full(u, i), full.all_scores(u)[u, i], atol=1e-5)
+
+
+def test_vbpr_full_biases_get_gradient_and_regularisation():
+    import torch
+    _, full = _vbpr_pair()
+    u, p, n = torch.tensor([0, 1]), torch.tensor([2, 3]), torch.tensor([4, 5])
+    full.bpr_loss(u, p, n).backward()
+    assert (full.item_bias.grad[[2, 3]] < 0).all() and (full.item_bias.grad[[4, 5]] > 0).all()
+    assert full.visual_bias.grad.abs().sum() > 0
+    with torch.no_grad():
+        l0 = full.bpr_loss(u, p, n, 0.01) - full.bpr_loss(u, p, n, 0.0)
+        full.item_bias[8] = 5.0                                           # item outside the batch: not regularised
+        assert torch.allclose(full.bpr_loss(u, p, n, 0.01) - full.bpr_loss(u, p, n, 0.0), l0, atol=1e-5)
+        full.visual_bias.fill_(1.0)
+        l1 = full.bpr_loss(u, p, n, 0.01) - full.bpr_loss(u, p, n, 0.0)
+        assert torch.allclose(l1 - l0, torch.tensor(0.01 * 6), atol=1e-4)

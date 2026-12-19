@@ -1,6 +1,6 @@
 """Score a baseline on the FIXED candidate file and write the same artefacts as run.py
 (rankings.jsonl, metrics.json, efficiency.json) so aggregate_baselines.py can compare them with the LLM runs.
-Usage: python scripts/run_baseline.py --method random|popularity|lrurec|vbpr|mmgcn|mgcn --data data/processed/beauty
+Usage: python scripts/run_baseline.py --method random|popularity|lrurec|vbpr|vbpr_full|mmgcn|mgcn --data data/processed/beauty
 Output: outputs/<dataset>/base-<method>_s<seed>_<candidates>/
 Hyper-parameters = the old repo's config defaults (retrieval_lr 1e-3, 100 epochs, patience 10, batch 512,
 VBPR dims 128/128, lambda 0.01, MMGCN dim 64 / reg 1e-4); the paper does not state them.
@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--method", required=True, choices=["random", "popularity", "lrurec", "vbpr", "mmgcn", "mgcn"])
+    ap.add_argument("--method", required=True, choices=["random", "popularity", "lrurec", "vbpr", "vbpr_full", "mmgcn", "mgcn"])
     ap.add_argument("--data", default="data/processed/beauty")
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--candidates", default="random49")
@@ -85,6 +85,9 @@ def main():
         if a.method == "vbpr":
             from llm_rerank.baselines.vbpr import VBPR
             model, reg = VBPR(n_users, n_items, img.to(dev), 128, 128).to(dev), 0.01
+        elif a.method == "vbpr_full":                  # + item bias and visual bias (He & McAuley 2016, eq. 4)
+            from llm_rerank.baselines.vbpr import VBPRFull
+            model, reg = VBPRFull(n_users, n_items, img.to(dev), 128, 128).to(dev), 0.01
         elif a.method == "mmgcn":
             from llm_rerank.baselines.mmgcn import MMGCN
             e = np.array([(u - 1, i - 1) for u, s in train_seqs.items() for i in s]).T
