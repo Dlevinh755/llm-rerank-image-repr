@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--limit-users", type=int, default=None, help="smoke test: seeded user subset")
     ap.add_argument("--max-steps", type=int, default=None, help="smoke test: stop after N optimiser steps")
     ap.add_argument("--out-root", default="outputs")
+    ap.add_argument("--tag", default="", help="suffix of the run directory, e.g. 5090")
     a = ap.parse_args()
     torch.manual_seed(a.train_seed); np.random.seed(a.train_seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -83,7 +84,7 @@ def main():
             by_prompt[task] = metrics_from_ranks(ranks); all_scores[task] = (sc, ranks)
     main_task = info["best_task"] or "direct"
     sc, ranks = all_scores[main_task]
-    out = Path(a.out_root) / dataset / f"base-vip5paper_s{a.seed}_{a.candidates}{'_smoke' if (a.limit_users or a.max_steps) else ''}"
+    out = Path(a.out_root) / dataset / f"base-vip5paper_s{a.seed}_{a.candidates}{'_' + a.tag if a.tag else ''}{'_smoke' if (a.limit_users or a.max_steps) else ''}"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "rankings.jsonl", "w") as f:
         for r, s, k in zip(rows, sc, ranks):

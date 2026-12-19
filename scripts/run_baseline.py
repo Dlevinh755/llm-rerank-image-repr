@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--device", default=None)
     ap.add_argument("--max-minutes", type=float, default=None, help="hard training budget (default: 30 for mgcn)")
     ap.add_argument("--out-root", default="outputs")
+    ap.add_argument("--tag", default="", help="suffix of the run directory, e.g. 5090 (never overwrites an untagged run)")
     a = ap.parse_args()
     if a.method == "mgcn":
         if "--epochs" not in sys.argv:
@@ -112,7 +113,7 @@ def main():
                     scores.append(sc[k, torch.tensor(x["candidates"], device=dev) - 1].float().cpu().numpy())
 
     ranks = [rank_of_target(s, r["target_pos"]) for s, r in zip(scores, rows)]
-    out = Path(a.out_root) / dataset / f"base-{a.method}_s{a.seed}_{a.candidates}"
+    out = Path(a.out_root) / dataset / f"base-{a.method}_s{a.seed}_{a.candidates}{'_' + a.tag if a.tag else ''}"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "rankings.jsonl", "w") as f:
         for r, s, k in zip(rows, scores, ranks):
