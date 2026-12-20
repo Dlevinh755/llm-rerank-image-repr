@@ -1,0 +1,35 @@
+dataset: sports
+data_dir: data/processed/sports
+size: 0.6B
+mode: viu
+seed: 42
+candidates: random49
+viu_version: structured_reduced
+item_format: inline
+image_max_chars: null
+max_history: 5
+adapter_from: null
+limit_users: null
+train_limit_users: null
+tag: rerun
+val_each_epoch: true
+test_selected_only: true
+train:
+  epochs: 3
+  lr: 0.0005
+  batch_size: 16
+  micro_batch_size: 1
+  warmup_steps: 10
+  weight_decay: 0.1
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  max_seq_length: 6144
+  gradient_checkpointing: false
+score:
+  batch_tokens: 65536
