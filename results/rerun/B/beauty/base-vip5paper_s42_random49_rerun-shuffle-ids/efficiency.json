@@ -1,0 +1,17 @@
+{
+ "patience": 3,
+ "max_epochs": 10,
+ "stop_epoch": 10,
+ "early_stopped": false,
+ "best_val_recall@10": 0.5109992048767559,
+ "best_epoch": 10,
+ "best_task": "sequential",
+ "optimizer_steps": 5240,
+ "samples_per_epoch": 75460,
+ "train_seconds": 2255.693441889249,
+ "score_seconds_both_prompts": 31.092333452776074,
+ "peak_vram_gb": 10.252708435058594,
+ "n_missing": 247,
+ "n_params": 63811456,
+ "n_trainable": 2788736
+}

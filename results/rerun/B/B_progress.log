@@ -1,0 +1,12 @@
+2026-12-20T11:15:04Z preflight OK on machine B, commit 27531cd
+2026-12-20T11:15:15Z queue B started; job deadline 2026-12-20T23:57:30Z, hard stop 2026-12-21T00:12:30Z
+2026-12-20T11:15:15Z start beauty_4B_text
+2026-12-20T13:18:02Z end beauty_4B_text: 4B_text_s42_random49_rerun: selected epoch 3 of 3, val NDCG@10 0.4827 / 0.5186 / 0.5221, test NDCG@10 0.4956 R@10 0.7399  ** SELECTED EPOCH = CEILING **
+2026-12-20T13:18:04Z start beauty_4B_caption
+2026-12-20T15:59:54Z end beauty_4B_caption: 4B_caption_s42_random49_rerun: selected epoch 3 of 3, val NDCG@10 0.4821 / 0.5154 / 0.5182, test NDCG@10 0.4923 R@10 0.7341  ** SELECTED EPOCH = CEILING **
+2026-12-20T15:59:56Z start beauty_4B_viu
+2026-12-20T19:28:44Z end beauty_4B_viu: 4B_viu_s42_random49_rerun: selected epoch 3 of 3, val NDCG@10 0.4869 / 0.5160 / 0.5213, test NDCG@10 0.4992 R@10 0.7488  ** SELECTED EPOCH = CEILING **
+2026-12-20T19:28:46Z start vip5_shuffle_ids
+2026-12-20T20:07:12Z end vip5_shuffle_ids: base-vip5paper_s42_random49_rerun-shuffle-ids: test NDCG@10 0.2776 R@10 0.4670
+2026-12-20T20:07:14Z FINISH: QUEUE B ALL DONE
+2026-12-20T20:07:14Z machine cost so far: 4.79 USD

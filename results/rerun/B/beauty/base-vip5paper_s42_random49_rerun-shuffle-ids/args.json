@@ -1,0 +1,22 @@
+{
+ "data": "data/processed/beauty",
+ "dataset": null,
+ "backbone": "t5-small",
+ "candidates": "random49",
+ "seed": 42,
+ "train_seed": 2022,
+ "epochs": 10,
+ "batch_size": 36,
+ "accum": 4,
+ "lr": 0.001,
+ "reduction_factor": 8,
+ "n_vis": 2,
+ "max_len": 1024,
+ "limit_users": null,
+ "max_steps": null,
+ "out_root": "outputs",
+ "patience": 3,
+ "shuffle_ids": true,
+ "shuffle_seed": 42,
+ "tag": "rerun-shuffle-ids"
+}
