@@ -1,0 +1,23 @@
+{
+ "MRR": 0.2245965491777812,
+ "Recall@1": 0.13,
+ "Hit@1": 0.13,
+ "NDCG@1": 0.13,
+ "Recall@5": 0.285,
+ "Hit@5": 0.285,
+ "NDCG@5": 0.21066652089154705,
+ "Recall@10": 0.405,
+ "Hit@10": 0.405,
+ "NDCG@10": 0.24950612534340436,
+ "Recall@20": 0.565,
+ "Hit@20": 0.565,
+ "NDCG@20": 0.28804929761098075,
+ "n_users": 200,
+ "candidates": "random49",
+ "mode": "text",
+ "size": "0.6B",
+ "seed": 42,
+ "dataset": "beauty",
+ "epoch": 2,
+ "epochs_trained": 2
+}

@@ -1,0 +1,22 @@
+{
+ "score_seconds": 169.03529084660113,
+ "score_sec_per_user": 0.04480129627527197,
+ "score_peak_vram_gb": 3.4269986152648926,
+ "score_prompt_tokens": {
+  "mean": 2536.1640604293666,
+  "p95": 2742.0,
+  "max": 2988,
+  "min": 2069,
+  "n": 3773
+ },
+ "gpu_util_mean_score": 99.20588235294117,
+ "gpu_util_p10_score": 95.0,
+ "gpu_mem_max_gb_score": 5.66796875,
+ "cpu_util_mean_score": 7.055882352941175,
+ "gpu_util_mean_setup": 0.0,
+ "gpu_util_p10_setup": 0.0,
+ "gpu_mem_max_gb_setup": 1.62890625,
+ "cpu_util_mean_setup": 3.25,
+ "concurrent_gpu_jobs": 1,
+ "concurrent_gpu_jobs_source": "nvidia-smi"
+}

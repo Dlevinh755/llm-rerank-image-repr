@@ -1,0 +1,38 @@
+2026-12-20T11:04:07Z preflight OK on machine D, commit 27531cd
+2026-12-20T11:04:09Z queue D started; job deadline 2026-12-20T23:46:32Z, hard stop 2026-12-21T00:01:32Z
+2026-12-20T11:04:10Z start smoke_beauty_0.6B_text
+2026-12-20T11:06:07Z end smoke_beauty_0.6B_text: 0.6B_text_s42_random49_rerun_smoke: selected epoch 2 of 2, val NDCG@10 0.2527 / 0.2673, test NDCG@10 0.2481 R@10 0.4002  ** SELECTED EPOCH = CEILING **
+2026-12-20T11:06:09Z SMOKE PASS
+2026-12-20T11:06:09Z start beauty_0.6B_text
+2026-12-20T11:38:43Z end beauty_0.6B_text: 0.6B_text_s42_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.4015 / 0.4363 / 0.4492 / 0.4386, test NDCG@10 0.4350 R@10 0.6288
+2026-12-20T11:38:47Z 0.6B ceiling gate: {"status": "valid", "best_epoch": 3, "ceiling": 4, "at_ceiling": false, "train_loss_mean": [3.6447565293618305, 3.0203615783346756, 2.488871301203212, 1.921139522480636], "val_NDCG@10": [0.40154592817866885, 0.43627306160187607, 0.4491554540952916, 0.43855919840663854]}
+2026-12-20T11:38:47Z start beauty_0.6B_caption
+2026-12-20T12:22:30Z end beauty_0.6B_caption: 0.6B_caption_s42_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.4130 / 0.4498 / 0.4678 / 0.4650, test NDCG@10 0.4495 R@10 0.6439
+2026-12-20T12:22:33Z start beauty_0.6B_viu
+2026-12-20T13:20:13Z end beauty_0.6B_viu: 0.6B_viu_s42_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.3981 / 0.4419 / 0.4612 / 0.4546, test NDCG@10 0.4421 R@10 0.6413
+2026-12-20T13:20:15Z start beauty_0.6B_text_s43
+2026-12-20T13:52:54Z end beauty_0.6B_text_s43: 0.6B_text_s43_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.3353 / 0.4349 / 0.4502 / 0.4421, test NDCG@10 0.4288 R@10 0.6161
+2026-12-20T13:52:56Z start beauty_0.6B_caption_s43
+2026-12-20T14:36:39Z end beauty_0.6B_caption_s43: 0.6B_caption_s43_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.3281 / 0.4625 / 0.4783 / 0.4753, test NDCG@10 0.4509 R@10 0.6670
+2026-12-20T14:36:41Z start beauty_0.6B_text_s44
+2026-12-20T15:09:19Z end beauty_0.6B_text_s44: 0.6B_text_s44_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.3526 / 0.4232 / 0.4378 / 0.4367, test NDCG@10 0.4190 R@10 0.6094
+2026-12-20T15:09:21Z start beauty_0.6B_caption_s44
+2026-12-20T15:53:06Z end beauty_0.6B_caption_s44: 0.6B_caption_s44_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.3859 / 0.4455 / 0.4668 / 0.4641, test NDCG@10 0.4443 R@10 0.6434
+2026-12-20T15:53:08Z start zeroshot_beauty_0.6B_text
+2026-12-20T15:56:19Z end zeroshot_beauty_0.6B_text: 0.6B_text_s42_random49_rerun_zeroshot: test NDCG@10 0.1046 R@10 0.2262
+2026-12-20T15:56:21Z start zeroshot_beauty_0.6B_caption
+2026-12-20T16:00:47Z end zeroshot_beauty_0.6B_caption: 0.6B_caption_s42_random49_rerun_zeroshot: test NDCG@10 0.1004 R@10 0.2232
+2026-12-20T16:00:49Z start zeroshot_beauty_1.7B_text
+2026-12-20T16:06:36Z end zeroshot_beauty_1.7B_text: 1.7B_text_s42_random49_rerun_zeroshot: test NDCG@10 0.1161 R@10 0.2335
+2026-12-20T16:06:39Z start zeroshot_beauty_1.7B_caption
+2026-12-20T16:13:19Z end zeroshot_beauty_1.7B_caption: 1.7B_caption_s42_random49_rerun_zeroshot: test NDCG@10 0.1122 R@10 0.2287
+2026-12-20T16:13:21Z start zeroshot_beauty_4B_text
+2026-12-20T16:26:07Z end zeroshot_beauty_4B_text: 4B_text_s42_random49_rerun_zeroshot: test NDCG@10 0.2050 R@10 0.3359
+2026-12-20T16:26:09Z start zeroshot_beauty_4B_caption
+2026-12-20T16:41:24Z end zeroshot_beauty_4B_caption: 4B_caption_s42_random49_rerun_zeroshot: test NDCG@10 0.1771 R@10 0.3025
+2026-12-20T16:41:26Z start e3_beauty_0.6B_viu_structured
+2026-12-20T18:04:14Z end e3_beauty_0.6B_viu_structured: 0.6B_viu_s42_random49_rerun_viu-structured: selected epoch 3 of 4, val NDCG@10 0.4082 / 0.4370 / 0.4530 / 0.4505, test NDCG@10 0.4398 R@10 0.6337
+2026-12-20T18:04:16Z start e4_beauty_0.6B_viu_fields
+2026-12-20T19:09:24Z end e4_beauty_0.6B_viu_fields: 0.6B_viu_s42_random49_rerun_viu-fields: selected epoch 3 of 4, val NDCG@10 0.3985 / 0.4380 / 0.4574 / 0.4563, test NDCG@10 0.4439 R@10 0.6400
+2026-12-20T19:09:26Z FINISH: QUEUE D ALL DONE
+2026-12-20T19:09:26Z machine cost so far: 4.37 USD
