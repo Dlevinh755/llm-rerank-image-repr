@@ -1,0 +1,11 @@
+2026-12-20T11:20:26Z preflight OK on machine A, commit 27531cd
+2026-12-20T11:20:30Z queue A started; job deadline 2026-12-21T00:02:46Z, hard stop 2026-12-21T00:17:46Z
+2026-12-20T11:20:30Z start sports_4B_caption
+2026-12-20T18:56:59Z end sports_4B_caption: 4B_caption_s42_random49_rerun: selected epoch 2 of 3, val NDCG@10 0.4217 / 0.4592 / 0.4571, test NDCG@10 0.4419 R@10 0.6885
+2026-12-20T18:57:01Z D gate (0.6B ceiling): {"status": "valid", "best_epoch": 3, "ceiling": 4, "at_ceiling": false, "train_loss_mean": [3.6447565293618305, 3.0203615783346756, 2.488871301203212, 1.921139522480636], "val_NDCG@10": [0.40154592817866885, 0.43627306160187607, 0.4491554540952916, 0.43855919840663854], "utc": "2026-12-20T11:38:45Z"}
+2026-12-20T18:57:01Z start e3_beauty_0.6B_viu_sentence_v1
+2026-12-20T19:50:30Z end e3_beauty_0.6B_viu_sentence_v1: 0.6B_viu_s42_random49_rerun_viu-sentence_v1: selected epoch 3 of 4, val NDCG@10 0.4152 / 0.4447 / 0.4665 / 0.4584, test NDCG@10 0.4446 R@10 0.6445
+2026-12-20T19:50:32Z start e2_beauty_0.6B_viu_len-matched
+2026-12-20T20:36:16Z end e2_beauty_0.6B_viu_len-matched: 0.6B_viu_s42_random49_rerun_viu-len-matched: selected epoch 3 of 4, val NDCG@10 0.4067 / 0.4431 / 0.4641 / 0.4564, test NDCG@10 0.4497 R@10 0.6462
+2026-12-20T20:36:18Z FINISH: QUEUE A ALL DONE
+2026-12-20T20:36:18Z machine cost so far: 5.01 USD

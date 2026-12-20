@@ -1,0 +1,36 @@
+{
+ "train_prompt_tokens": {
+  "mean": 3298.8635038430957,
+  "p95": 3533.3999999999996,
+  "max": 3831,
+  "min": 2830,
+  "n": 3773
+ },
+ "train_n": 3773,
+ "train_seconds": 1428.005709609948,
+ "train_steps": 944,
+ "train_peak_vram_gb": 7.943129539489746,
+ "score_peak_vram_gb": 3.7594051361083984,
+ "score_seconds": 252.8882809979841,
+ "score_prompt_tokens": {
+  "mean": 3335.295785846806,
+  "p95": 3557.0,
+  "max": 3847,
+  "min": 2823,
+  "n": 3773
+ },
+ "gpu_util_mean_score": 99.724,
+ "gpu_util_p10_score": 100.0,
+ "gpu_mem_max_gb_score": 6.328125,
+ "cpu_util_mean_score": 7.002,
+ "gpu_util_mean_setup": 0.0,
+ "gpu_util_p10_setup": 0.0,
+ "gpu_mem_max_gb_setup": 1.62890625,
+ "cpu_util_mean_setup": 5.771428571428571,
+ "gpu_util_mean_train": 95.12720848056537,
+ "gpu_util_p10_train": 95.0,
+ "gpu_mem_max_gb_train": 10.376953125,
+ "cpu_util_mean_train": 6.680918727915195,
+ "concurrent_gpu_jobs": 1,
+ "concurrent_gpu_jobs_source": "nvidia-smi"
+}
