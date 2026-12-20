@@ -1,0 +1,17 @@
+\begin{tabular}{lccccc}
+\toprule
+Run & Recall@10 & NDCG@10 & MRR & Recall@5 & NDCG@5 \\
+\midrule
+0.6B\_caption\_s42\_random49 & 0.4775 \scriptsize[0.4676,0.4873] & 0.2989 \scriptsize[0.2912,0.3067] & 0.2674 \scriptsize[0.2604,0.2745] & 0.3474 \scriptsize[0.3381,0.3567] & 0.2569 \scriptsize[0.2493,0.2652] \\
+0.6B\_text\_s42\_random49 & 0.5293 \scriptsize[0.5186,0.5387] & 0.3292 \scriptsize[0.3212,0.3364] & 0.2888 \scriptsize[0.2818,0.2956] & 0.3963 \scriptsize[0.3865,0.4062] & 0.2863 \scriptsize[0.2785,0.2939] \\
+0.6B\_viu\_s42\_random49 & 0.5097 \scriptsize[0.4995,0.5196] & 0.3194 \scriptsize[0.3119,0.3274] & 0.2833 \scriptsize[0.2763,0.2908] & 0.3788 \scriptsize[0.3692,0.3885] & 0.2774 \scriptsize[0.2698,0.2854] \\
+base-lrurec\_s42\_random49\_5090 & 0.6006 \scriptsize[0.5908,0.6090] & 0.3827 \scriptsize[0.3750,0.3897] & 0.3346 \scriptsize[0.3273,0.3411] & 0.4611 \scriptsize[0.4512,0.4704] & 0.3377 \scriptsize[0.3300,0.3449] \\
+base-mgcn\_s42\_random49\_5090 & 0.6493 \scriptsize[0.6398,0.6589] & 0.4036 \scriptsize[0.3964,0.4108] & 0.3452 \scriptsize[0.3382,0.3521] & 0.4910 \scriptsize[0.4808,0.5001] & 0.3526 \scriptsize[0.3450,0.3603] \\
+base-mmgcn\_s42\_random49\_5090 & 0.5557 \scriptsize[0.5457,0.5649] & 0.3145 \scriptsize[0.3076,0.3210] & 0.2635 \scriptsize[0.2574,0.2694] & 0.3768 \scriptsize[0.3673,0.3859] & 0.2570 \scriptsize[0.2498,0.2640] \\
+base-popularity\_s42\_random49\_5090 & 0.3845 \scriptsize[0.3748,0.3938] & 0.2134 \scriptsize[0.2073,0.2195] & 0.1856 \scriptsize[0.1802,0.1910] & 0.2563 \scriptsize[0.2481,0.2645] & 0.1722 \scriptsize[0.1662,0.1784] \\
+base-random\_s42\_random49\_5090 & 0.2033 \scriptsize[0.1956,0.2112] & 0.0933 \scriptsize[0.0894,0.0973] & 0.0919 \scriptsize[0.0889,0.0952] & 0.1013 \scriptsize[0.0953,0.1075] & 0.0607 \scriptsize[0.0569,0.0646] \\
+base-vbpr\_full\_s42\_random49\_5090 & 0.5355 \scriptsize[0.5256,0.5461] & 0.3078 \scriptsize[0.3006,0.3146] & 0.2606 \scriptsize[0.2540,0.2670] & 0.3717 \scriptsize[0.3620,0.3806] & 0.2551 \scriptsize[0.2475,0.2621] \\
+base-vbpr\_s42\_random49\_5090 & 0.5291 \scriptsize[0.5187,0.5390] & 0.3041 \scriptsize[0.2974,0.3108] & 0.2583 \scriptsize[0.2520,0.2645] & 0.3668 \scriptsize[0.3575,0.3759] & 0.2516 \scriptsize[0.2445,0.2588] \\
+\bottomrule
+\end{tabular}
+% Appendix table. Expected values under uniformly random tie-breaking (llm_rerank/ties.py); MRR over the whole list of 50 candidates, 0 if the target is absent. 95% CI: bootstrap over users, 1000 resamples.

@@ -42,8 +42,8 @@ def hit_at_k(recommended: List[int], ground_truth: Iterable[int], k: int) -> flo
 def per_user_metrics(ranks: Sequence[int], ks: Sequence[int] = KS) -> Dict[str, List[float]]:
     """ranks: 0-based position of the target in the ranked list (None/-1 = missed,
     i.e. target absent from the candidate list). Returns per-user metric vectors.
-    With one target: Recall@k == Hit@k, NDCG@k = 1/log2(rank+2) if rank < k."""
-    out: Dict[str, List[float]] = {}
+    With one target: Recall@k == Hit@k, NDCG@k = 1/log2(rank+2) if rank < k, MRR = 1/(rank+1) over the whole list (no cut-off)."""
+    out: Dict[str, List[float]] = {"MRR": [1.0 / (r + 1.0) if (r is not None and r >= 0) else 0.0 for r in ranks]}
     for k in ks:
         hit = [1.0 if (r is not None and 0 <= r < k) else 0.0 for r in ranks]
         out[f"Recall@{k}"] = hit

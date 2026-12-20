@@ -17,6 +17,10 @@ def test_single_target_agrees_with_ported_functions():
             assert math.isclose(pu[f"NDCG@{k}"][0], ndcg_at_k(ranked, [tgt], k))
 
 
+def test_mrr():
+    assert per_user_metrics([0, 1, 49, -1, None])["MRR"] == [1.0, 0.5, 1 / 50, 0.0, 0.0]
+
+
 def test_miss_counts_as_zero():
     m = metrics_from_ranks([None, -1])
     assert all(v == 0.0 for v in m.values())

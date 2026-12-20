@@ -8,10 +8,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from llm_rerank.metrics import per_user_metrics
 from llm_rerank.stats import bootstrap_ci, paired_bootstrap, wilcoxon_p
+from llm_rerank.ties import load_tie_run
 
 SIZES, MODES = ["0.6B", "1.7B", "4B"], ["text", "caption", "viu"]
 MODE_NAME = {"text": "Text", "caption": "CAP", "viu": "VD"}
 COLS = ["Recall@1", "Recall@5", "Recall@10", "NDCG@5", "NDCG@10", "NDCG@20"]
+EXTRA = ["Recall@10", "NDCG@10", "MRR", "Recall@5", "NDCG@5"]     # appendix table: the two main metrics + the added ones
+EXTRA_NOTE = ("% Appendix table. Expected values under uniformly random tie-breaking (llm_rerank/ties.py); MRR over the whole list of 50 "
+              "candidates, 0 if the target is absent. 95% CI: bootstrap over users, 1000 resamples.\n")
 
 
 def load_run(root, dataset, size, mode, seed, cand, tag=""):
@@ -28,6 +32,15 @@ def load_run(root, dataset, size, mode, seed, cand, tag=""):
 def fmt_ci(x, seed):
     m, lo, hi = bootstrap_ci(x, 1000, seed=seed)
     return f"{m:.4f} \\scriptsize[{lo:.4f},{hi:.4f}]"
+
+
+def extra_tex(named_dirs, seed=42, head="Run"):
+    """LaTeX appendix table (EXTRA columns, expected metrics) for [(name, run directory)]."""
+    L = ["\\begin{tabular}{l" + "c" * len(EXTRA) + "}", "\\toprule", f"{head} & " + " & ".join(EXTRA) + " \\\\", "\\midrule"]
+    for n, d in named_dirs:
+        pu = load_tie_run(d)["pu"]["expected"]
+        L.append(f"{n} & " + " & ".join(fmt_ci(pu[c], seed) for c in EXTRA) + " \\\\")
+    return "\n".join(L + ["\\bottomrule", "\\end{tabular}"]) + "\n" + EXTRA_NOTE
 
 
 def main():
@@ -55,6 +68,9 @@ def main():
         L.append("\\midrule")
     L[-1] = "\\bottomrule"; L.append("\\end{tabular}")
     (out / f"main_{a.dataset}_{a.candidates}.tex").write_text("\n".join(L) + f"\n% {note}\n")
+
+    (out / f"extra_{a.dataset}_{a.candidates}.tex").write_text(extra_tex(
+        [(f"Qwen3-{s} {MODE_NAME[m]}", r["dir"]) for (s, m), r in runs.items() if r is not None], a.seed))
 
     # paired tests
     P = ["\\begin{tabular}{llcccc}", "\\toprule",

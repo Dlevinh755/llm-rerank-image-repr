@@ -15,7 +15,7 @@ tag: rerun
 val_each_epoch: true
 test_selected_only: true
 train:
-  epochs: 3
+  epochs: 4
   lr: 0.0005
   batch_size: 16
   micro_batch_size: 1

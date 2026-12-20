@@ -31,12 +31,14 @@ def test_expected_equals_brute_force_over_all_tie_orders():
     for k in ks:
         for m in ("Recall", "NDCG"):
             assert new[f"{m}@{k}"][0] == pytest.approx(np.mean(old[f"{m}@{k}"]), abs=1e-12)
+    assert new["MRR"][0] == pytest.approx(np.mean(old["MRR"]), abs=1e-12)
 
 
 def test_matches_definition_for_every_b_t():
     for b in range(50):
         for t in range(50 - b):
             e = tie_metrics([b], [t])
+            assert e["MRR"][0] == pytest.approx(sum(1 / x for x in range(b + 1, b + t + 2)) / (t + 1))
             for k in KS:
                 r = range(b + 1, b + t + 2)
                 assert e[f"Recall@{k}"][0] == pytest.approx(sum(x <= k for x in r) / (t + 1))

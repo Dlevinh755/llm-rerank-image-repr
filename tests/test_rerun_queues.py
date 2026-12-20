@@ -20,7 +20,6 @@ case "$*" in
      echo "$n $out" >> "$JOBS"; [ "$n" = "$FAIL_JOB" ] && exit 1; mkdir -p "$out"; exit 0;;
   *"rerun_gate.py read06"*) c=$(cat "$POLLS" 2> /dev/null || echo 0); echo $((c + 1)) > "$POLLS"
      [ "$c" -lt 2 ] && { echo "no gate file yet"; exit 2; }; echo "{gate}"; exit "$GATE_RC";;
-  *"rerun_gate.py ceiling17"*) echo "$CEIL17"; exit 0;;
   *"rerun_gate.py gate06"*) exit "$GATE_RC";;
 esac
 exit 0''',
@@ -41,7 +40,7 @@ def simulate(tmp_path, machine, used=0, **env):
     (home / ".git-credentials").write_text("secret")
     files = {k: (tmp_path / v).as_posix() for k, v in {"CALLS": "calls", "JOBS": "jobs", "POLLS": "polls"}.items()}
     e = {**os.environ, "HOME": home.as_posix(), "HF_HOME": (home / "hf").as_posix(), "STUB": stub.as_posix(), "FAIL_JOB": "-",
-         "GATE_RC": "0", "CEIL17": "3", "CONTAINER_ID": "1", "CONTAINER_API_KEY": "k", "RERUN_T0": str(int(time.time()) - used), **files, **env}
+         "GATE_RC": "0", "CONTAINER_ID": "1", "CONTAINER_API_KEY": "k", "RERUN_T0": str(int(time.time()) - used), **files, **env}
     cmd = ('S=$(cd "$STUB" && pwd); export PATH="$S:$PATH"; for c in python git vastai sleep; do '
            '[ "$(command -v $c)" = "$S/$c" ] || exit 99; done; exec bash scripts/session_rerun_%s.sh' % machine)
     with open(tmp_path / "out.txt", "w") as f:              # a file, not a pipe: the watchdog outlives the queue
@@ -101,12 +100,10 @@ def test_b(tmp_path):
     check_dirs(jobs)
 
 
-@pytest.mark.parametrize("ceiling,x", [("3", ""), ("4", "_ep4")])
-def test_c_ceiling_applies_to_all_modes_and_e5(tmp_path, ceiling, x):
-    jobs, _, _ = simulate(tmp_path, "C", CEIL17=ceiling)
-    want = ["beauty_1.7B_text"] + (["beauty_1.7B_text_ep4"] if x else []) + [f"beauty_1.7B_{m}{x}" for m in ("caption", "viu")]
-    want += [f"e5_beauty_1.7B_{m}{x}" for m in ("text", "caption", "viu")] + ["sports_0.6B_text", "sports_0.6B_caption"]
-    assert names(jobs) == want
+def test_c(tmp_path):
+    jobs, log, _ = simulate(tmp_path, "C")
+    assert names(jobs) == ([f"beauty_1.7B_{m}" for m in ("text", "caption", "viu")] + [f"e5_beauty_1.7B_{m}" for m in ("text", "caption", "viu")]
+                           + ["sports_0.6B_text", "sports_0.6B_caption"]) and "QUEUE C ALL DONE" in log
     check_dirs(jobs)
 
 

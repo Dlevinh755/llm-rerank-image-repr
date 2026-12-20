@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from llm_rerank.metrics import per_user_metrics
 from llm_rerank.stats import paired_bootstrap, wilcoxon_p
-from aggregate import fmt_ci
+from aggregate import extra_tex, fmt_ci
 
 COLS = ["Recall@1", "Recall@5", "Recall@10", "Recall@20", "NDCG@5", "NDCG@10", "NDCG@20"]
 # MMGCN = Wei et al. 2019. The paper's Table 5 says "MGCN [35]" (Yu et al. 2023) for what was actually MMGCN: rename it
@@ -32,7 +32,7 @@ def load_dir(d):
               f"random {san['random']}): left out of Table 5")
         return None
     rows = sorted((json.loads(l) for l in open(f)), key=lambda r: r["user_id"])
-    return {"users": [r["user_id"] for r in rows], "pu": per_user_metrics([r["rank"] for r in rows])}
+    return {"dir": Path(d), "users": [r["user_id"] for r in rows], "pu": per_user_metrics([r["rank"] for r in rows])}
 
 
 def main():
@@ -75,7 +75,9 @@ def main():
     f.write_text("\n".join(L) + "\n% MMGCN = Wei et al. (2019); MGCN = Yu et al. (2023). The old 'MGCN [35]' row was MMGCN: rename + cite Wei 2019.\n"
                  + f"% All methods scored on the same fixed candidate file ({a.cand}); 1 seed ({a.seed}); "
                  "CI: bootstrap over users (1000); paired tests are for NDCG@10 of the reference vs each row.\n")
-    print("written", f)
+    (out / f"extra_baselines_{a.dataset}_{a.cand}.tex").write_text(
+        extra_tex([(n, r["dir"]) for n, r in runs.items() if r is not None], a.seed, "Method"))
+    print("written", f, "and the appendix table extra_" + f.name)
 
 
 if __name__ == "__main__":

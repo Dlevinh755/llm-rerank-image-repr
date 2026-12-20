@@ -29,8 +29,7 @@ M3, SP = ("text", "caption", "viu"), [run("0.6B", m, 3, "sports") for m in ("tex
 Q = {
     "A": [run("4B", "caption", 3, "sports")] + E24_A,
     "B": [run("4B", m, 3) for m in M3] + [2313 + LOAD],
-    "C": [run("1.7B", m, 3) for m in M3] + [run("1.7B", m, 0) for m in M3] + SP,
-    "C (1.7B ceiling 4)": [run("1.7B", "text", 3)] + [run("1.7B", m, 4) for m in M3] + [run("1.7B", m, 0) for m in M3] + SP,
+    "C": [run("1.7B", m, 4) for m in M3] + [run("1.7B", m, 0) for m in M3] + SP,
     "D": [200] + [run("0.6B", m, 4) for m in M3] + [run("0.6B", m, 4) for m in ("text", "caption")] * 2
          + [run(s, m, 0) for s in ("0.6B", "1.7B", "4B") for m in ("text", "caption")] + E24_D,
 }

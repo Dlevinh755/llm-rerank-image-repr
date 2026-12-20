@@ -42,12 +42,12 @@ def test_every_config_spells_out_vd_version_and_length():
         assert c.viu_version == want.get(n, "structured_reduced"), n
         assert c.train.max_seq_length == (6656 if full else 6144), n
         assert c.tag.startswith("rerun"), n
-    for n in ("e4_beauty_0.6B_viu_fields", "e5_beauty_1.7B_viu", "e5_beauty_1.7B_viu_ep4", "sports_0.6B_viu"):
+    for n in ("e4_beauty_0.6B_viu_fields", "e5_beauty_1.7B_viu", "sports_0.6B_viu"):
         assert CFG[n].mode == "viu" and CFG[n].viu_version == "structured_reduced"
 
 
 def test_common_training_protocol_and_ceilings():
-    cap = {("beauty", "0.6B"): 4, ("beauty", "1.7B"): 3, ("beauty", "4B"): 3, ("sports", "0.6B"): 3, ("sports", "4B"): 3}
+    cap = {("beauty", "0.6B"): 4, ("beauty", "1.7B"): 4, ("beauty", "4B"): 3, ("sports", "0.6B"): 3, ("sports", "4B"): 3}
     for n, c in CFG.items():
         t = c.train
         assert c.init_adapter is None and (t.lr, t.batch_size, t.warmup_steps, t.lora_r) == (5e-4, 16, 10, 8), n
@@ -55,9 +55,14 @@ def test_common_training_protocol_and_ceilings():
             assert not c.val_each_epoch
             continue
         assert c.val_each_epoch and c.test_selected_only, n
-        want = 2 if "smoke" in n else 4 if n.endswith("_ep4") else cap[c.dataset, c.size]
+        want = 2 if "smoke" in n else cap[c.dataset, c.size]
         assert t.epochs == want, n
         assert c.limit_users == (200 if "smoke" in n else None) and c.train_limit_users is None, n
+
+
+def test_1_7b_has_one_ceiling_and_no_extra_configs():
+    assert {c.train.epochs for c in CFG.values() if c.size == "1.7B" and c.val_each_epoch} == {4}
+    assert not [n for n in CFG if "ep4" in n]
 
 
 def test_run_directories_are_unique():
@@ -71,7 +76,7 @@ def test_e5_points_to_the_selected_adapter_of_the_matching_rerun_run(tmp_path):
             src = CFG[n.replace("e5_", "")]
             assert c.adapter_from == (src.out_dir() / "adapter").as_posix()
             assert (src.size, src.mode, src.seed, src.viu_version, src.train.epochs) == (
-                "1.7B", c.mode, 42, c.viu_version, 4 if n.endswith("_ep4") else 3)
+                "1.7B", c.mode, 42, c.viu_version, 4)
     dump_config(RunCfg(candidates="lrurec50", tag="rerun"), tmp_path / "c.yaml")
     with pytest.raises(ValueError, match="adapter_from"):
         load_config(tmp_path / "c.yaml")
@@ -204,9 +209,6 @@ def test_gates():
     assert at["status"] == "valid" and at["at_ceiling"]
     assert g.decide06(ep([.3, .4, .45, .44], [2, 2, 2, 2.1]))["status"] == "invalid"
     assert g.decide06(ep([.3, .4, .45, .44], [2, 2, 2, float("nan")]))["status"] == "invalid"
-    assert g.decide17(ep([.3, .40, .41]))["ceiling"] == 4
-    assert g.decide17(ep([.3, .40, .404]))["ceiling"] == 3
-    assert g.decide17(ep([.3, .42, .41]))["ceiling"] == 3
 
 
 def test_gate_reader(monkeypatch, tmp_path):

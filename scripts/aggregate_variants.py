@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from aggregate import load_run, fmt_ci
+from aggregate import extra_tex, fmt_ci, load_run
 from llm_rerank.stats import paired_bootstrap, wilcoxon_p
 
 COLS = ["Recall@1", "Recall@10", "NDCG@10"]
@@ -37,11 +37,13 @@ def table(a, size, mode, tags, suffix):
     L = ["\\begin{tabular}{l" + "c" * len(COLS) + "cc}", "\\toprule",
          "Variant & " + " & ".join(COLS) + " & $p_{boot}$ vs ref & $p_{Wilcoxon}$ \\\\", "\\midrule",
          f"{a.ref_name} & " + " & ".join(fmt_ci(ref["pu"][c], a.seed) for c in COLS) + " & -- & -- \\\\"]
+    named = [(a.ref_name, ref["dir"])]
     for t in tags:
         r = load_run(a.outputs, a.dataset, size, mode, a.seed, a.cand, t)
         if r is None:
             print(f"missing run for tag {t} ({size}/{mode})"); continue
         assert r["users"] == ref["users"]
+        named.append((t, r["dir"]))
         x, y = r["pu"]["NDCG@10"], ref["pu"]["NDCG@10"]
         L.append(f"{t} & " + " & ".join(fmt_ci(r["pu"][c], a.seed) for c in COLS)
                  + f" & {paired_bootstrap(x, y, 10000, a.seed)['p_bootstrap']:.4f} & {wilcoxon_p(x, y):.4f} \\\\")
@@ -49,7 +51,8 @@ def table(a, size, mode, tags, suffix):
     out = Path(a.outputs) / "tables"; out.mkdir(parents=True, exist_ok=True)
     f = out / f"variants_{a.dataset}_{size}_{mode}{'_' + suffix if suffix else ''}.tex"
     f.write_text("\n".join(L) + f"\n% Qwen3-{size}, {mode}; 1 seed; paired tests on NDCG@10 vs the E1 run (reference).\n")
-    print("written", f)
+    (out / f"extra_{f.name}").write_text(extra_tex(named, a.seed, "Variant"))
+    print("written", f, "and the appendix table extra_" + f.name)
     return f
 
 

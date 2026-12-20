@@ -2,7 +2,6 @@
   status  <running|failed> [--note ..]   machine D: state of the 0.6B ceiling gate before / without a decision (pushed to HF)
   gate06  <run>      D: val peak at or before the ceiling AND training loss decreasing -> "valid" | "invalid" (pushed to HF)
   read06             A: read D's gate file from HF. rc 0 = valid, 1 = invalid or failed, 2 = not decided yet
-  ceiling17 <run>    C: prints 4 if the best epoch is 3 and val NDCG@10 rose by MORE than 0.005 from epoch 2, else 3
   smoke   <run>      D: every file the protocol must produce is there and consistent, and the run is on HF (sha256)
   summary <run>      one line: selected epoch, ceiling, validation curve, test
   collect <machine>  small result files of outputs/ -> results/rerun/<machine>/ (committed by the queue)"""
@@ -11,8 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE = "outputs/rerun_gates/D_0.6B_ceiling.json"
-GATE17 = "outputs/rerun_gates/C_1.7B_ceiling.json"
-MIN_GAIN = 0.005
 KEEP = ("config.yaml", "epochs.json", "val_curve.csv", "metrics.json", "metrics_ties.json", "efficiency.json", "env.json",
         "adapter_source.json", "metrics_by_prompt.json", "train_log.json", "args.json")
 
@@ -31,14 +28,6 @@ def decide06(d: dict) -> dict:
     return {"status": "valid" if ok else "invalid", "best_epoch": d["best_epoch"], "ceiling": d["ceiling"],
             "at_ceiling": d["best_epoch"] == d["ceiling"], "train_loss_mean": loss,
             "val_NDCG@10": [e["val"]["NDCG@10"] for e in ep]}
-
-
-def decide17(d: dict) -> dict:
-    v = {e["epoch"]: e["val"]["NDCG@10"] for e in d["epochs"]}
-    gain = v[3] - v[2]
-    up = d["best_epoch"] == 3 and gain > MIN_GAIN
-    return {"ceiling": 4 if up else 3, "best_epoch": d["best_epoch"], "gain_2_to_3": gain, "min_gain": MIN_GAIN,
-            "val_NDCG@10": [v[k] for k in sorted(v)]}
 
 
 def smoke_problems(run, n_users=200, n_epochs=2):
@@ -122,7 +111,7 @@ def read06(download=None) -> int:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["status", "gate06", "read06", "ceiling17", "smoke", "summary", "collect"])
+    ap.add_argument("cmd", choices=["status", "gate06", "read06", "smoke", "summary", "collect"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
@@ -136,11 +125,6 @@ def main():
         if write_gate(GATE, rec):
             print("gate file NOT on HF", file=sys.stderr); return 90
         return 0 if rec["status"] == "valid" else 1
-    if a.cmd == "ceiling17":
-        rec = decide17(epochs_of(a.arg))
-        write_gate(GATE17, rec)
-        print(json.dumps(rec), file=sys.stderr)
-        print(rec["ceiling"]); return 0
     if a.cmd == "smoke":
         bad = smoke_problems(a.arg)
         if not bad and hf("verify-remote", "--path", a.arg):

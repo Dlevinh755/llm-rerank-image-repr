@@ -1,0 +1,10 @@
+\begin{tabular}{lccccc}
+\toprule
+Run & Recall@10 & NDCG@10 & MRR & Recall@5 & NDCG@5 \\
+\midrule
+1.7B\_caption\_s42\_lrurec50 & 0.1753 \scriptsize[0.1635,0.1877] & 0.0993 \scriptsize[0.0923,0.1076] & 0.0865 \scriptsize[0.0803,0.0941] & 0.1198 \scriptsize[0.1101,0.1304] & 0.0815 \scriptsize[0.0744,0.0894] \\
+1.7B\_text\_s42\_lrurec50 & 0.1691 \scriptsize[0.1571,0.1815] & 0.0946 \scriptsize[0.0876,0.1019] & 0.0825 \scriptsize[0.0762,0.0890] & 0.1142 \scriptsize[0.1044,0.1237] & 0.0770 \scriptsize[0.0699,0.0841] \\
+1.7B\_viu\_s42\_lrurec50 & 0.1749 \scriptsize[0.1637,0.1868] & 0.0979 \scriptsize[0.0909,0.1062] & 0.0851 \scriptsize[0.0787,0.0921] & 0.1141 \scriptsize[0.1047,0.1242] & 0.0784 \scriptsize[0.0715,0.0861] \\
+\bottomrule
+\end{tabular}
+% Appendix table. Expected values under uniformly random tie-breaking (llm_rerank/ties.py); MRR over the whole list of 50 candidates, 0 if the target is absent. 95% CI: bootstrap over users, 1000 resamples.

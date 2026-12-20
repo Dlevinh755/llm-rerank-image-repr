@@ -14,7 +14,7 @@ OUT = Path(__file__).resolve().parents[1] / "configs" / "rerun"
 MAIN_VD = "structured_reduced"
 LEN_MATCHED_CHARS = 42                 # mean BLIP2 caption length on Beauty (characters), as in the H100 E2 run
 FULL_STRUCTURED_LEN = 6656             # longest full-structured prompt is above 6144 tokens
-CEILING = {("beauty", "0.6B"): 4, ("beauty", "1.7B"): 3, ("beauty", "4B"): 3, ("sports", "0.6B"): 3, ("sports", "4B"): 3}
+CEILING = {("beauty", "0.6B"): 4, ("beauty", "1.7B"): 4, ("beauty", "4B"): 3, ("sports", "0.6B"): 3, ("sports", "4B"): 3}
 
 
 def cfg(dataset, size, mode, tag="rerun", epochs=None, max_len=6144, train=True, **kw):
@@ -25,7 +25,7 @@ def cfg(dataset, size, mode, tag="rerun", epochs=None, max_len=6144, train=True,
                   val_each_epoch=train, test_selected_only=train, train=t, score=ScoreCfg(batch_tokens=65536), **kw)
 
 
-def e5(mode, tag):
+def e5(mode, tag="rerun"):
     """adapter_from = <run>/adapter, the copy of the epoch selected on validation in the matching 1.7B run."""
     src = f"outputs/beauty/1.7B_{mode}_s42_random49_{tag}/adapter"
     return cfg("beauty", "1.7B", mode, tag, train=False, candidates="lrurec50", adapter_from=src)
@@ -36,9 +36,7 @@ def all_configs():
     for m in ("text", "caption", "viu"):
         for s in ("0.6B", "1.7B", "4B"):
             c[f"beauty_{s}_{m}"] = cfg("beauty", s, m)
-        c[f"beauty_1.7B_{m}_ep4"] = cfg("beauty", "1.7B", m, "rerun_ep4", epochs=4)     # only if the 1.7B ceiling is raised
-        c[f"e5_beauty_1.7B_{m}"] = e5(m, "rerun")
-        c[f"e5_beauty_1.7B_{m}_ep4"] = e5(m, "rerun_ep4")
+        c[f"e5_beauty_1.7B_{m}"] = e5(m)
         c[f"sports_0.6B_{m}"] = cfg("sports", "0.6B", m)                                # viu: not in any queue
     c["sports_4B_caption"] = cfg("sports", "4B", "caption")
     for s in (43, 44):

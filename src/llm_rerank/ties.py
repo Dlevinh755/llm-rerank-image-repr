@@ -7,6 +7,7 @@ For a target with b candidates scored strictly higher and t candidates with the 
 tie-break gives it a 1-based rank that is uniform on b+1 .. b+t+1:
   E[Recall@K] = clip(K - b, 0, t+1) / (t+1)
   E[NDCG@K]   = (1 / (t+1)) * sum_{r=b+1}^{min(K, b+t+1)} 1 / log2(r+1)
+  E[MRR]      = (1 / (t+1)) * sum_{r=b+1}^{b+t+1} 1 / r          (whole candidate list, no cut-off)
 Pessimistic bound: rank b+t+1 (behind every tied candidate). Optimistic bound: rank b+1.
 A target that is not among the candidates (target_pos < 0) counts as a miss: every metric is 0."""
 import json
@@ -33,7 +34,7 @@ def tie_counts(scores, target_pos):
 
 
 def tie_metrics(b, t, kind: str = "expected", ks: Sequence[int] = KS) -> Dict[str, np.ndarray]:
-    """Per-user Recall@K and NDCG@K (exact expectation, or one of the two bounds)."""
+    """Per-user Recall@K, NDCG@K and MRR (exact expectation, or one of the two bounds)."""
     b, t = np.asarray(b, int), np.asarray(t, int)
     if kind == "pessimistic":
         b, t = np.where(b < 0, b, b + t), np.zeros_like(t)
@@ -43,7 +44,9 @@ def tie_metrics(b, t, kind: str = "expected", ks: Sequence[int] = KS) -> Dict[st
         raise ValueError(kind)
     miss = b < 0
     b0 = np.maximum(b, 0)
-    out = {}
+    last = b0 + t + 1
+    harm = np.concatenate([[0.0], np.cumsum(1.0 / np.arange(1, int(last.max(initial=1)) + 1))])      # harm[n] = 1/1 + .. + 1/n
+    out = {"MRR": np.where(miss, 0.0, (harm[last] - harm[b0]) / (t + 1.0))}
     for k in ks:
         cum = np.concatenate([[0.0], np.cumsum(1.0 / np.log2(np.arange(1, k + 1) + 1.0))])    # cum[n] = DCG of ranks 1..n
         lo, hi = np.minimum(b0, k), np.minimum(b0 + t + 1, k)
