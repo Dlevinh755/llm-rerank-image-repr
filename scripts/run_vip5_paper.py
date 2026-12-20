@@ -15,7 +15,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from llm_rerank import bench, candidates as C
-from llm_rerank.baselines.vip5.paper_data import encode_target_texts
+from llm_rerank.baselines.vip5.paper_data import encode_target_texts, id_permutation, remap_rows, remap_splits
 from llm_rerank.baselines.vip5.paper_model import build_vip5_paper
 from llm_rerank.baselines.vip5.paper_train import score_rows, train_vip5_paper
 from llm_rerank.metrics import metrics_from_ranks
@@ -44,6 +44,9 @@ def main():
     ap.add_argument("--max-steps", type=int, default=None, help="smoke test: stop after N optimiser steps")
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--patience", type=int, default=None, help="early stopping on val Recall@10 (best of both prompts); default off")
+    ap.add_argument("--shuffle-ids", action="store_true",
+                    help="replace every item id by a fixed random permutation before it enters any prompt (and the CLIP table)")
+    ap.add_argument("--shuffle-seed", type=int, default=42)
     ap.add_argument("--tag", default="", help="suffix of the run directory, e.g. 5090")
     a = ap.parse_args()
     torch.manual_seed(a.train_seed); np.random.seed(a.train_seed)
@@ -71,6 +74,15 @@ def main():
         r["history"] = list(splits[r["user_id"]]["train"]) + list(splits[r["user_id"]]["val"])
         assert r["target"] not in r["history"]
 
+    prompt_rows = rows                                   # rankings.jsonl always keeps the ORIGINAL item ids
+    if a.shuffle_ids:
+        perm = id_permutation(n_items, a.shuffle_seed)
+        splits, val_rows, prompt_rows = remap_splits(splits, perm), remap_rows(val_rows, perm), remap_rows(rows, perm)
+        shuffled = torch.empty_like(vis_table)
+        shuffled[torch.as_tensor(perm, device=dev)] = vis_table        # row of new id perm[i] = CLIP vector of item i
+        vis_table = shuffled
+        print(f"item ids shuffled (seed {a.shuffle_seed})")
+
     model, minfo = build_vip5_paper(a.backbone, vis_table.size(1), a.n_vis, a.reduction_factor, device=dev)
     print("model:", minfo)
     bench.reset_peak()
@@ -80,7 +92,7 @@ def main():
     by_prompt, all_scores = {}, {}
     with bench.Timer() as t:
         for task in ("sequential", "direct"):
-            sc = score_rows(model, tok, rows, task, vis_table, item_labels, a.n_vis, a.max_len, dev)
+            sc = score_rows(model, tok, prompt_rows, task, vis_table, item_labels, a.n_vis, a.max_len, dev)
             ranks = [rank_of_target(s, r["target_pos"]) for s, r in zip(sc, rows)]
             by_prompt[task] = metrics_from_ranks(ranks); all_scores[task] = (sc, ranks)
     main_task = info["best_task"] or "direct"
@@ -96,6 +108,9 @@ def main():
     m.update({"method": "vip5-paper", "prompt": {"sequential": "A-3", "direct": "B-5"}[main_task],
               "backbone": a.backbone, "candidates": a.candidates, "seed": a.seed, "dataset": dataset,
               "n_users": len(rows)})
+    if a.shuffle_ids:
+        m["shuffle_ids_seed"] = a.shuffle_seed
+        (out / "id_permutation.json").write_text(json.dumps(perm.tolist()))        # index = original id, value = id in the prompt
     (out / "metrics.json").write_text(json.dumps(m, indent=1))
     (out / "metrics_by_prompt.json").write_text(json.dumps(by_prompt, indent=1))
     eff = {k: v for k, v in info.items() if k != "log"}

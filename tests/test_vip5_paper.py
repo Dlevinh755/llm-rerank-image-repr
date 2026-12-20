@@ -97,6 +97,25 @@ def test_all_prompts_fit_and_align(tok):
     assert max(lens) <= 1024
 
 
+def test_all_prompts_fit_with_shuffled_ids(tok):
+    """--shuffle-ids: same check with the permutation of the rerun (seed 42), first two epochs + every eval prompt."""
+    from llm_rerank import candidates as C
+    from llm_rerank.baselines.vip5.paper_data import encode, id_permutation, remap_rows, remap_splits
+    n_items = len(json.loads((DATA / "items.json").read_text(encoding="utf-8")))
+    perm, orig = id_permutation(n_items, 42), _splits()
+    splits = remap_splits(orig, perm)
+    lens = [len(encode(tok, text, imgs, 2, 1024)[0]) for e in (0, 1)
+            for text, imgs, _, _ in make_epoch_samples(splits, _pools(splits, n_items), seed=2022, epoch=e)]
+    rows = C.read_jsonl(DATA / "candidates/test_random49.jsonl") + C.build_val_random49(orig, n_items)
+    for r in remap_rows(rows, perm):
+        for task in ("sequential", "direct"):
+            s = splits[r["user_id"]]
+            t, im = eval_prompt(task, r["user_id"], s["train"] + s["val"], r["candidates"])
+            lens.append(len(encode(tok, t, im, 2, 1024)[0]))
+    print("longest prompt:", max(lens))
+    assert max(lens) <= 1024
+
+
 def test_adapters_and_freezing():
     pytest.importorskip("torch")
     try:

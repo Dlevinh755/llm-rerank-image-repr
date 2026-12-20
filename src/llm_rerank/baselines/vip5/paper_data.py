@@ -60,6 +60,22 @@ N_PER_GROUP = 5            # official train_sample_numbers {'sequential': (5, 5)
 N_TRAIN_NEG_LIST = 99      # official direct list: 99 negatives + target
 
 
+def id_permutation(n_items: int, seed: int) -> np.ndarray:
+    """perm[old id] = new id; a fixed seeded permutation of 1..n_items (perm[0] = 0, the padding row).
+    Our ids follow the ASIN order, so the digits VIP5 reads carry information; shuffled ids remove it (--shuffle-ids)."""
+    return np.concatenate([[0], np.random.default_rng([seed, 77]).permutation(n_items) + 1]).astype(np.int64)
+
+
+def remap_splits(splits: Dict[int, dict], perm: np.ndarray) -> Dict[int, dict]:
+    return {u: {k: [int(perm[i]) for i in v] for k, v in s.items()} for u, s in splits.items()}
+
+
+def remap_rows(rows: List[dict], perm: np.ndarray) -> List[dict]:
+    """Copies with new item ids; order, target position and user are unchanged."""
+    return [{**r, "history": [int(perm[i]) for i in r["history"]], "candidates": [int(perm[i]) for i in r["candidates"]],
+             "target": int(perm[r["target"]])} for r in rows]
+
+
 def user_desc(u: int) -> str:
     return f"user_{u}"
 
