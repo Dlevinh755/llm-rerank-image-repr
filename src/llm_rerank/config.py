@@ -48,6 +48,8 @@ class RunCfg:
     train_limit_users: Optional[int] = None  # smoke test: users used for training (default = limit_users)
     tag: str = ""                        # suffix for ablation runs
     val_each_epoch: bool = False         # convergence check: score val after every epoch, test with the best one
+    test_selected_only: bool = False     # with val_each_epoch: score test ONCE, with the selected epoch only (rerun protocol)
+    zero_shot: bool = False              # score the base model: no adapter is loaded and nothing is trained
     init_adapter: Optional[str] = None   # with val_each_epoch: continue from this adapter (train.epochs = EXTRA epochs)
     init_epochs: int = 0                 # epochs init_adapter was trained for
     train: TrainCfg = field(default_factory=TrainCfg)
@@ -81,13 +83,20 @@ def load_config(path) -> RunCfg:
         raise ValueError("candidates must be random49|lrurec50")
     if cfg.init_adapter is not None and not (cfg.val_each_epoch and cfg.init_epochs >= 1):
         raise ValueError("init_adapter needs val_each_epoch: true and init_epochs >= 1")
+    if cfg.zero_shot and (cfg.val_each_epoch or cfg.adapter_from or cfg.init_adapter):
+        raise ValueError("zero_shot loads no adapter and trains nothing: no val_each_epoch / adapter_from / init_adapter")
+    if cfg.test_selected_only and not cfg.val_each_epoch:
+        raise ValueError("test_selected_only needs val_each_epoch: true")
+    if cfg.candidates == "lrurec50" and cfg.tag and not (cfg.adapter_from or cfg.zero_shot):
+        raise ValueError("a tagged lrurec50 run needs an explicit adapter_from (it is never guessed from the run name)")
     return cfg
 
 
 def dump_config(cfg: RunCfg, path):
     d = asdict(cfg)
-    if not d["val_each_epoch"]:           # off by default: config.yaml of ordinary runs stays exactly as before
-        d.pop("val_each_epoch")
+    for k in ("val_each_epoch", "test_selected_only", "zero_shot"):
+        if not d[k]:                      # off by default: config.yaml of ordinary runs stays exactly as before
+            d.pop(k)
     if d["init_adapter"] is None:
         d.pop("init_adapter"); d.pop("init_epochs")
     Path(path).write_text(yaml.safe_dump(d, sort_keys=False), encoding="utf-8")

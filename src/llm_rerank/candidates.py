@@ -102,6 +102,15 @@ def build_test_lrurec50(splits, topk: Dict[int, List[int]], hist_len=HIST_LEN):
     return rows
 
 
+def subset(rows, n, seed):
+    """Seeded random subset of n rows in the original order (smoke tests); None = all rows."""
+    if n is None or n >= len(rows):
+        return rows
+    rng = np.random.default_rng(seed)
+    keep = sorted(rng.choice(len(rows), size=n, replace=False).tolist())
+    return [rows[i] for i in keep]
+
+
 def write_jsonl(rows, path: Path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
