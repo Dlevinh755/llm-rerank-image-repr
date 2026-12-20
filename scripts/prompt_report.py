@@ -13,7 +13,8 @@ too long is not truncated: its config gets a larger train.max_seq_length (record
 Usage: python scripts/prompt_report.py --data data/processed/beauty \
            --viu-versions structured structured_reduced sentence_v1
        python scripts/prompt_report.py --configs configs/e2_*.yaml configs/e4_*.yaml   (G3 for given run configs:
-           their own mode / viu_version / item_format / image_max_chars vs their train.max_seq_length)"""
+           their own mode / viu_version / item_format / image_max_chars vs their train.max_seq_length; the validation
+           prompts are measured too when the config has val_each_epoch)"""
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -22,7 +23,7 @@ from llm_rerank import candidates as C
 from llm_rerank.bench import token_stats
 from llm_rerank.config import load_config
 from llm_rerank.prompt import PromptCfg, build_prompt, encode_example
-from llm_rerank.store import ItemStore
+from llm_rerank.store import ItemStore, load_splits
 
 LIMIT = 6144                                     # TrainCfg.max_seq_length; prompts are never truncated
 SPLITS = ("train_candidates", "test_random49")
@@ -56,19 +57,22 @@ def measure(tok, rows, mode, store, pcfg=None):
 
 def config_report(tok, paths, limit, samples):
     """G3 for explicit run configs. -> failures list."""
-    failures = []
+    failures, cache = [], {}                     # configs that differ only in size / seed / epochs share their prompts
     for p in paths:
         c = load_config(p)
         store = ItemStore.load(c.data_dir, c.viu_version)
         pcfg = PromptCfg(c.item_format, c.image_max_chars, c.max_history)
-        for sp in ("train_candidates", Path(c.candidate_file()).stem):
-            rows = C.read_jsonl(Path(c.data_dir) / "candidates" / f"{sp}.jsonl")[:limit]
+        trains = not (c.zero_shot or c.candidates == "lrurec50")
+        for sp in (["train_candidates"] if trains else []) + (["val_random49"] if c.val_each_epoch else []) + [Path(c.candidate_file()).stem]:
+            key = (c.data_dir, sp, c.mode, c.viu_version if c.mode == "viu" else None, c.item_format, c.image_max_chars, c.max_history)
+            rows = (C.build_val_random49(load_splits(c.data_dir), store.n_items()) if sp == "val_random49"
+                    else C.read_jsonl(Path(c.data_dir) / "candidates" / f"{sp}.jsonl"))[:limit]
             try:
-                st = measure(tok, rows, c.mode, store, pcfg)
+                st = cache[key] = cache[key] if key in cache else measure(tok, rows, c.mode, store, pcfg)
             except KeyError as e:
                 failures.append(f"{Path(p).name}/{sp}: missing features ({e})"); print("FAIL", failures[-1]); continue
             bad = st["max"] >= c.train.max_seq_length
-            print(f"[{Path(p).name} {sp}] mean={st['mean']:.0f} max={st['max']} limit={c.train.max_seq_length} {'TOO LONG' if bad else 'OK'}")
+            print(f"[{Path(p).name} {sp}] mean={st['mean']:.0f} max={st['max']} limit={c.train.max_seq_length} {'TOO LONG' if bad else 'OK'}", flush=True)
             if bad:
                 failures.append(f"{Path(p).name}/{sp}: max {st['max']} >= {c.train.max_seq_length}")
         for r in rows[:samples]:

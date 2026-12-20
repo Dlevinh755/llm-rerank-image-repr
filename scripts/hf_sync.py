@@ -5,10 +5,13 @@ The repo mirrors this project's layout (paths in the repo = paths here), so `pul
   python scripts/hf_sync.py push --path outputs/beauty/0.6B_text_s42_random49   # one run (queue --backup-cmd)
   python scripts/hf_sync.py push --stage all                           # end of a GPU session
   python scripts/hf_sync.py pull --stage all                           # new server: restore + verify sha256
+  python scripts/hf_sync.py verify-remote --stage features --dataset sports   # sha256 of the files ON the Hub vs the manifest
   python scripts/hf_sync.py status                                     # what is local vs listed in remote manifests
 
 Stages: processed (items/splits/stats), candidates (incl. lrurec_model.pt), features, images, raw, outputs, all.
-Every push also uploads manifests/<name>.json (sha256 + size of each file pushed); pull verifies against them.
+Every push also uploads manifests/<name>.json (sha256 + size of each file pushed); pull verifies against them. A file listed
+in several manifests is checked against the most recent one (a feature file pushed again replaces its older entries).
+--name overrides the manifest name (several machines that push --stage outputs at the same time).
 Repo: --repo or $HF_SYNC_REPO (default Dlevinh755/llm-rerank-image-repr-artifacts), type "dataset", created PUBLIC
 on the first push. Login first with `huggingface-cli login` (token never passed on the command line).
 NOTE: the repo is public and the user chose to include Amazon images/raw data/item text; that is their decision
@@ -66,18 +69,21 @@ def sha256(path, chunk=1 << 20):
 
 
 def build_manifest(files):
-    return {"created": time.strftime("%Y-%m-%d %H:%M:%S"),
+    return {"created": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
             "files": {r: {"sha256": sha256(ROOT / r), "bytes": (ROOT / r).stat().st_size} for r in files}}
 
 
-def manifest_name(stage, dataset, path):
+def manifest_name(stage, dataset, path, name=None):
+    if name:
+        return name
     if path:
         return "path__" + path.strip("/").replace("/", "__")
     return f"{stage}" if stage in ("outputs", "all") else f"{stage}__{dataset}"
 
 
-def verify(manifest, root=ROOT):
+def verify(manifest, root=None):
     """-> (ok, missing, bad) relative paths."""
+    root = root or ROOT
     missing, bad = [], []
     for rel, m in manifest["files"].items():
         f = root / rel
@@ -116,7 +122,7 @@ def push(a):
     files = local_files(patterns)
     if not files:
         print("nothing to push for", patterns); return 0
-    name = manifest_name(a.stage, a.dataset, a.path)
+    name = manifest_name(a.stage, a.dataset, a.path, getattr(a, "name", None))
     man = build_manifest(files)
     size = sum(v["bytes"] for v in man["files"].values()) / 1024 ** 2
     print(f"{len(files)} files, {size:.1f} MB -> {a.repo} (manifest {name})")
@@ -146,23 +152,71 @@ def push(a):
 
 def pull(a):
     from huggingface_hub import snapshot_download
-    patterns = stage_patterns(a.stage, a.dataset) if not a.path else [a.path.strip("/") + "/**"]
+    p = (a.path or "").strip("/")
+    patterns = [p, p + "/**"] if p else stage_patterns(a.stage, a.dataset)
     _retry(lambda: snapshot_download(a.repo, repo_type="dataset", local_dir=str(ROOT),
                                      allow_patterns=patterns + ["manifests/*"]), "snapshot_download")
     return check(patterns)
 
 
+def load_manifests():
+    """{manifest name: manifest}; a file listed in several manifests stays only in the most recently created one."""
+    mans = {mf.stem: json.loads(mf.read_text()) for mf in sorted((ROOT / "manifests").glob("*.json"))}
+    newest = {}
+    for n, man in mans.items():
+        for rel in man["files"]:
+            if rel not in newest or man["created"] >= mans[newest[rel]]["created"]:
+                newest[rel] = n
+    return {n: {**man, "files": {r: m for r, m in man["files"].items() if newest[r] == n}} for n, man in mans.items()}
+
+
+def git_blob_sha1(path):
+    b = Path(path).read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()
+
+
+def verify_remote(a, api=None, download=None):
+    """Compare the files ON the Hub with manifests/<name>.json. LFS files: the Hub stores their sha256. Small files: the Hub
+    stores the git blob hash, compared with the local file if that still matches the manifest, else downloaded and hashed."""
+    name = manifest_name(a.stage, a.dataset, a.path and Path(a.path).as_posix(), a.name)
+    man = json.loads((ROOT / "manifests" / f"{name}.json").read_text())["files"]
+    api = api or _api()
+    if download is None:
+        from huggingface_hub import hf_hub_download as download
+    files, info = list(man), {}
+    for i in range(0, len(files), 200):
+        for x in _retry(lambda: api.get_paths_info(a.repo, files[i: i + 200], repo_type="dataset"), "get_paths_info"):
+            info[x.path] = x
+    bad = []
+    for rel, m in man.items():
+        x = info.get(rel)
+        if x is None:
+            bad.append(rel + " (not on the Hub)"); continue
+        lfs = getattr(x, "lfs", None)
+        if lfs is not None:
+            ok = lfs.sha256 == m["sha256"]
+        elif (ROOT / rel).exists() and sha256(ROOT / rel) == m["sha256"]:
+            ok = git_blob_sha1(ROOT / rel) == x.blob_id
+        else:
+            ok = sha256(_retry(lambda: download(a.repo, rel, repo_type="dataset"), "download")) == m["sha256"]
+        if not ok:
+            bad.append(rel + " (hash differs)")
+    print(f"[{'OK' if not bad else 'PROBLEM'}] remote {name}: {len(man)} files, {len(bad)} wrong")
+    for r in bad[:10]:
+        print("    ", r)
+    return 1 if bad else 0
+
+
 def check(patterns=None):
     """Verify every local file listed in the manifests (optionally restricted to patterns)."""
     bad_any = False
-    for mf in sorted((ROOT / "manifests").glob("*.json")):
-        man = json.loads(mf.read_text())
+    for stem, man in load_manifests().items():
         if patterns:
             man = {**man, "files": {k: v for k, v in man["files"].items() if _match(k, patterns)}}
         if not man["files"]:
             continue
         ok, missing, bad = verify(man)
-        print(f"[{'OK' if ok else 'PROBLEM'}] {mf.stem}: {len(man['files'])} files, {len(missing)} missing, {len(bad)} corrupted")
+        print(f"[{'OK' if ok else 'PROBLEM'}] {stem}: {len(man['files'])} files, {len(missing)} missing, {len(bad)} corrupted")
         for r in (missing + bad)[:10]:
             print("    ", r)
         bad_any |= not ok
@@ -171,17 +225,20 @@ def check(patterns=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["push", "pull", "status"])
+    ap.add_argument("action", choices=["push", "pull", "status", "verify-remote"])
     ap.add_argument("--stage", default="all", choices=["processed", "candidates", "features", "images", "raw", "outputs", "all"])
     ap.add_argument("--dataset", default="beauty")
     ap.add_argument("--path", default=None, help="push/pull one file or folder (project-relative), e.g. a run dir")
     ap.add_argument("--repo", default=os.environ.get("HF_SYNC_REPO", DEFAULT_REPO))
+    ap.add_argument("--name", default=None, help="manifest name instead of the one derived from --stage / --path")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if a.action == "push":
         sys.exit(push(a))
     if a.action == "pull":
         sys.exit(pull(a))
+    if a.action == "verify-remote":
+        sys.exit(verify_remote(a))
     sys.exit(check())
 
 
