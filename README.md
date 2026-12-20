@@ -239,7 +239,10 @@ Inputs come from the H100 session via the private HF repo `Levinh755/llm-rerank-
 - `reimplementation_vs_papers.md`: each baseline compared with its paper / official code. Deviations to state in
   the paper: VBPR without bias terms; MMGCN add/sum/2 layers; VIP5 without P5 pretraining, multitask or adapters.
 
-## VIP5 following the paper (new variant, 2026-12-19; GPU run still to do)
+## RTX 5090 session (2026-12-19/20)
+Results, limits, costs and open decisions: `results/r5090/README.md`; tables: `scripts/report_5090.py`.
+
+## VIP5 following the paper (new variant; run on the RTX 5090 on 2026-12-20)
 `scripts/run_vip5_paper.py` writes `base-vip5paper_s42_random49`. Recipe, deviations and runbook (about 2 H100-hours)
 are in `results/vip5_paper/README.md`. The recipe follows the official code: t5-small, frozen backbone, shared
 adapters (r=8), sequential + direct multitask, the same 50 candidates, prompt chosen on validation. The old

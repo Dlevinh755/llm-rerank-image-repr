@@ -2,7 +2,8 @@
 
 **Status (2026-12-19):**
 - Done: code, tests and a CPU smoke test.
-- **Not yet run on a GPU.** No GPU was rented.
+- **Run on an RTX 5090 (2026-12-20, `base-vip5paper_s42_random49_5090`).** Test R@10 0.660, NDCG@10 0.435, prompt A-3, best epoch 9 of 10,
+  39 minutes. The sanity gate passed. Caveat: item ids follow ASIN order, which alone is informative; see `results/r5090/README.md`.
 - The old direct-only run (`run_vip5.py`, `base-vip5_s42_random49`) and its code are unchanged.
 
 **New files:**
