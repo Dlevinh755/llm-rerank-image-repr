@@ -1,5 +1,6 @@
 #!/bin/bash
-# Rerun, machine D: smoke test, Beauty 0.6B Text (gate of the 0.6B ceiling, read by machine A), CAP, VD, seeds 43/44, zero-shot.
+# Rerun, machine D: smoke test, Beauty 0.6B Text (gate of the 0.6B ceiling, read by machine A), CAP, VD, seeds 43/44, zero-shot,
+# then two of the E2-E4 variants (0.6B VD: full structured, fields).
 # Usage: bash scripts/session_rerun_D.sh   (after `hf auth login` and a stored GitHub credential). See rerun_lib.sh.
 M=D; DATASETS="beauty"
 source "$(dirname "$0")/rerun_lib.sh"
@@ -24,4 +25,6 @@ fi
 for m in caption viu; do run beauty_0.6B_$m ${O}_${m}_s42_random49_rerun; done
 for s in 43 44; do for m in text caption; do run beauty_0.6B_${m}_s$s ${O}_${m}_s${s}_random49_rerun; done; done
 for z in 0.6B 1.7B 4B; do for m in text caption; do run zeroshot_beauty_${z}_$m outputs/beauty/${z}_${m}_s42_random49_rerun_zeroshot; done; done
+run e3_beauty_0.6B_viu_structured ${O}_viu_s42_random49_rerun_viu-structured
+run e4_beauty_0.6B_viu_fields ${O}_viu_s42_random49_rerun_viu-fields
 finish "QUEUE D ALL DONE"

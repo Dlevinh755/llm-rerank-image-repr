@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 
 from .viu_clean import (CANON_KEYS, _clean_value, _contains_banned_meta, _dedup_preserve_order,
                         _normalize_key)
+from .viu_reduce import drop_placeholders
 
 STRUCTURED_PROMPT = """You are extracting a structured visual description of a product from its e-commerce image, to help a recommender distinguish similar products.
 
@@ -159,7 +160,7 @@ def flatten(d: Dict[str, object]) -> str:
     for k in CANON_KEYS:
         v = d.get(k)
         if k == "On-pack claims":
-            v = ", ".join(v) if v else ""
+            v = ", ".join(drop_placeholders(v)) if v else ""        # "- Unknown" claims (2026-12-20)
         elif k == CANON_KEYS[4] and v:          # packaging: drop Unknown sub-values ("Unknown, Unknown, bottle, cap")
             v = ", ".join(p.strip() for p in str(v).split(",") if p.strip() and p.strip().lower() != "unknown")
         if not v or str(v).strip().lower() == "unknown":

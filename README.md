@@ -36,7 +36,13 @@ Every LLM result of the paper is produced again with ONE protocol (`configs/reru
 * **VD:** `structured_reduced` for Beauty and Sports, written in every config with `max_seq_length` (6144; 6656 for the full structured E3).
   Placeholder claims ("- Unknown") are now removed in `viu_reduce.py`: 550 / 2,142 Beauty (25.7%) and 1,609 / 6,060 Sports (26.6%) strings
   had one, now 0. Where nothing else is left the string is "Unknown", as before (Beauty 3 -> 4 items, Sports 63 -> 78).
-  The full structured variant (`viu_structured.json`, E3 only) is unchanged and still has the marker in 622 (29.0%) / 1,644 (27.1%) strings.
+  The full structured variant (`viu_structured.json`, E3 only) is cleaned the same way in `viu_structured.flatten`: 622 Beauty (29.0%) and
+  1,644 Sports (27.1%) strings had the marker, now 0 ("Unknown" strings: Beauty 2 -> 3, Sports 56 -> 67).
+  After this cleaning the longest full structured Beauty prompt is 5,986 (train), 6,220 (val) and 6,141 (test) tokens. The G3 length rule
+  looks at train and test only (limit 6,144), so it would now pick `structured` as main VD; the rerun keeps `structured_reduced`, fixed by
+  decision on 2026-12-20. The val prompts of the new protocol do exceed 6,144. State this in the paper instead of the old G3 reason.
+* **Machines:** A = Sports 4B CAP, then sentence_v1 and len-matched (after D's 0.6B gate); B = Beauty 4B, VIP5; C = Beauty 1.7B, E5, Sports 0.6B;
+  D = smoke, Beauty 0.6B with seeds, zero-shot, then full structured and fields.
 * **E5** names its adapter (`adapter_from`); it is recorded with its sha256 and selected epoch in `adapter_source.json`.
 * **Zero-shot** (`zero_shot: true`): the base model is scored, no adapter is loaded.
 * **VIP5** `--shuffle-ids`: a fixed permutation of the item ids (`--shuffle-seed 42`) before any prompt; `rankings.jsonl` keeps the original ids.
@@ -54,11 +60,11 @@ Estimates (`python scripts/estimate_rerun.py`; 1.7B is extrapolated):
 
 | Machine | Hours | USD (0.54/h) | Hours +30% | per job (h) |
 |---|---|---|---|---|
-| A | 11.5 | 6.23 | 15.0 | 7.20, 0.90, 1.33, 0.84, 1.01 |
+| A | 9.2 | 4.96 | 11.9 | 7.20, 0.90, 0.84 |
 | B | 8.8 | 4.74 | 11.4 | 2.00, 2.56, 3.31, 0.67 |
 | C | 6.5 | 3.49 | 8.4 | 0.79, 0.98, 1.24, 0.10, 0.13, 0.17, 1.20, 1.61 |
 | C (1.7B ceiling 4) | 8.1 | 4.39 | 10.6 | 0.79, 1.02, 1.26, 1.60, 0.10, 0.13, 0.17, 1.20, 1.61 |
-| D | 6.1 | 3.29 | 7.9 | 0.06, 0.56, 0.75, 1.00, 0.56, 0.75, 0.56, 0.75, 0.07, 0.09, 0.10, 0.13, 0.20, 0.27 |
+| D | 8.4 | 4.56 | 11.0 | 0.06, 0.56, 0.75, 1.00, 0.56, 0.75, 0.56, 0.75, 0.07, 0.09, 0.10, 0.13, 0.20, 0.27, 1.33, 1.01 |
 
 Limit: 12.96 h per machine (7 USD), jobs are cut 0.25 h earlier.
 

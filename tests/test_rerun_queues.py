@@ -64,10 +64,11 @@ def names(jobs):
     return [j[0] for j in jobs]
 
 
-E24 = ["e3_beauty_0.6B_viu_sentence_v1", "e3_beauty_0.6B_viu_structured", "e2_beauty_0.6B_viu_len-matched", "e4_beauty_0.6B_viu_fields"]
+E24_A = ["e3_beauty_0.6B_viu_sentence_v1", "e2_beauty_0.6B_viu_len-matched"]
+E24_D = ["e3_beauty_0.6B_viu_structured", "e4_beauty_0.6B_viu_fields"]
 D_JOBS = ["smoke_beauty_0.6B_text", "beauty_0.6B_text", "beauty_0.6B_caption", "beauty_0.6B_viu", "beauty_0.6B_text_s43",
           "beauty_0.6B_caption_s43", "beauty_0.6B_text_s44", "beauty_0.6B_caption_s44"] + [
-    f"zeroshot_beauty_{s}_{m}" for s in ("0.6B", "1.7B", "4B") for m in ("text", "caption")]
+    f"zeroshot_beauty_{s}_{m}" for s in ("0.6B", "1.7B", "4B") for m in ("text", "caption")] + E24_D
 
 
 def check_dirs(jobs):
@@ -83,13 +84,13 @@ def check_dirs(jobs):
 
 def test_a_waits_for_the_gate(tmp_path):
     jobs, log, _ = simulate(tmp_path, "A")
-    assert names(jobs) == ["sports_4B_caption"] + E24 and log.count("no gate file yet") == 2 and "QUEUE A ALL DONE" in log
+    assert names(jobs) == ["sports_4B_caption"] + E24_A and log.count("no gate file yet") == 2 and "QUEUE A ALL DONE" in log
     check_dirs(jobs)
 
 
 def test_a_skips_e2_e4_when_the_gate_is_invalid(tmp_path):
     jobs, log, _ = simulate(tmp_path, "A", GATE_RC="1")
-    assert names(jobs) == ["sports_4B_caption"] and "E2-E4 not run" in log
+    assert names(jobs) == ["sports_4B_caption"] and "E2/E3 variants not run" in log
 
 
 def test_b(tmp_path):

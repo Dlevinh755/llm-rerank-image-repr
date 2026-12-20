@@ -119,8 +119,9 @@ preflight() {
   python -c "
 import json, sys
 for d in sys.argv[1:]:
-    v = json.load(open(f'data/processed/{d}/features/viu_structured_reduced.json', encoding='utf-8'))
-    assert not [k for k in v if '- unknown' in v[k].lower()], d + ': old VD features with \"- Unknown\"'" $DATASETS || die "features are not the rebuilt ones"
+    for n in ('structured', 'structured_reduced'):
+        v = json.load(open(f'data/processed/{d}/features/viu_{n}.json', encoding='utf-8'))
+        assert not [k for k in v if '- unknown' in v[k].lower()], f'{d} {n}: old VD features with a - Unknown claim'" $DATASETS || die "features are not the rebuilt ones"
   say "preflight OK on machine $M, commit $(git rev-parse --short HEAD)"
   python scripts/hf_sync.py push --path "$L" > /dev/null 2>&1 || die "no HF write access"
 }

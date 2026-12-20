@@ -22,17 +22,17 @@ def run(size, mode, epochs, ds="beauty", k_tr=1.0, k_sc=1.0):
     return (epochs * (TRAIN[size, mode] * k_tr + SCORE[size, mode] * k_sc) + SCORE[size, mode] * k_sc) * r + LOAD
 
 
-E24 = [run("0.6B", "viu", 4, k_tr=418 / 449, k_sc=159 / 182), run("0.6B", "viu", 4, k_tr=545 / 449, k_sc=271 / 182),
-       run("0.6B", "viu", 4, k_tr=416 / 449, k_sc=136 / 182), run("0.6B", "viu", 4, k_tr=454 / 449, k_sc=187 / 182)]
+E24_A = [run("0.6B", "viu", 4, k_tr=418 / 449, k_sc=159 / 182), run("0.6B", "viu", 4, k_tr=416 / 449, k_sc=136 / 182)]   # sentence_v1, len-matched
+E24_D = [run("0.6B", "viu", 4, k_tr=545 / 449, k_sc=271 / 182), run("0.6B", "viu", 4, k_tr=454 / 449, k_sc=187 / 182)]   # full structured, fields
 SETUP = 900
 M3, SP = ("text", "caption", "viu"), [run("0.6B", m, 3, "sports") for m in ("text", "caption")]
 Q = {
-    "A": [run("4B", "caption", 3, "sports")] + E24,
+    "A": [run("4B", "caption", 3, "sports")] + E24_A,
     "B": [run("4B", m, 3) for m in M3] + [2313 + LOAD],
     "C": [run("1.7B", m, 3) for m in M3] + [run("1.7B", m, 0) for m in M3] + SP,
     "C (1.7B ceiling 4)": [run("1.7B", "text", 3)] + [run("1.7B", m, 4) for m in M3] + [run("1.7B", m, 0) for m in M3] + SP,
     "D": [200] + [run("0.6B", m, 4) for m in M3] + [run("0.6B", m, 4) for m in ("text", "caption")] * 2
-         + [run(s, m, 0) for s in ("0.6B", "1.7B", "4B") for m in ("text", "caption")],
+         + [run(s, m, 0) for s in ("0.6B", "1.7B", "4B") for m in ("text", "caption")] + E24_D,
 }
 if __name__ == "__main__":
     print("| Machine | Hours | USD (0.54/h) | Hours +30% | per job (h) |\n|---|---|---|---|---|")

@@ -57,6 +57,12 @@ def _is_placeholder(claim: str) -> bool:
 def _norm_space(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
+
+def drop_placeholders(claims: List[str]) -> List[str]:
+    """Claims without "- Unknown" placeholders, alone or glued to the end of a claim ("Some claim...  - Unknown").
+    Used by both VD variants (here and viu_structured.flatten); other claims are returned unchanged."""
+    return [TRAILING_RE.sub("", c) for c in claims if c and not _is_placeholder(c)]
+
 def _clean_text(s: str) -> str:
     if not isinstance(s, str):
         return ""
@@ -150,8 +156,7 @@ def _dedup(items: List[str]) -> List[str]:
 def _filter_claims_for_rank(claims: List[str], max_claims: int) -> List[str]:
     if not claims:
         return []
-    claims = [c for c in claims if c and not _is_placeholder(c)]
-    claims = [_norm_space(TRAILING_RE.sub("", c)) for c in claims]       # "Some claim...  - Unknown" on one line
+    claims = [_norm_space(c) for c in drop_placeholders(claims)]
     claims = _dedup(claims)
 
     # Remove very long claims

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from llm_rerank.features.viu_reduce import reduce_viu_for_reranker
-from llm_rerank.features.viu_structured import clean_raw, parse_structured, render_bullets
+from llm_rerank.features.viu_structured import clean_raw, flatten, parse_structured, render_bullets
 
 RAW = ("- Product name: X scrub\n- Category: skincare\n- Type/form: scrub\n- Brand: Aveeno\n"
        "- Packaging (primary color, secondary color, container type, closure type): beige, yellow, tube, cap\n"
@@ -40,15 +40,27 @@ def test_reduced_drops_placeholder_glued_to_a_claim():
     assert reduce_viu_for_reranker(render_bullets(parse_structured(raw))).endswith("| Your Beauty Without...")
 
 
+@pytest.mark.parametrize("leak", ["  - Unknown", "  -  - Unknown", "  -  -  - Unknown."])
+def test_full_structured_drops_placeholder_claims(leak):
+    base = RAW.split("  - 144g")[0]
+    assert flatten(parse_structured(base + leak)) == flatten(parse_structured(base))
+    glued = base.replace("  - new", "  - Your Beauty...  - Unknown")
+    assert flatten(parse_structured(glued)).endswith("Claims: Your Beauty...")
+    only = base.replace("  - new", "  -  - Unknown")
+    assert "Claims" not in flatten(parse_structured(only))
+    assert flatten(parse_structured(base + "  - Unknown Origin")).endswith("new, Unknown Origin")
+
+
 def test_reduced_keeps_real_text_containing_unknown():
     raw = RAW.split("  - 144g")[0].replace("X scrub", "UNKNOWN WHITNESS") + "  - Unknown Origin"
     red = reduce_viu_for_reranker(render_bullets(parse_structured(raw)))
     assert "UNKNOWN WHITNESS" in red and red.endswith("new, Unknown Origin")
 
 
+@pytest.mark.parametrize("version", ["structured", "structured_reduced"])
 @pytest.mark.parametrize("ds", ["beauty", "sports"])
-def test_built_reduced_features_have_no_placeholder(ds):
-    f = Path(__file__).resolve().parents[1] / f"data/processed/{ds}/features/viu_structured_reduced.json"
+def test_built_features_have_no_placeholder(ds, version):
+    f = Path(__file__).resolve().parents[1] / f"data/processed/{ds}/features/viu_{version}.json"
     if not f.exists():
         pytest.skip("features not pulled")
     red = json.loads(f.read_text(encoding="utf-8"))
