@@ -47,12 +47,37 @@ LABELS = {  # short labels used in the flattened line
 }
 
 
+def clean_raw(raw: str) -> str:
+    """Deterministic clean-up applied to EVERY raw output before parsing (decision 2026-12-18, option 1A):
+    inside the On-pack claims block, drop empty bullets ("  -", e.g. cut off at max_new_tokens) and bullets
+    that repeat an earlier claim verbatim (case-insensitive). Other lines are untouched. For outputs that
+    already parsed, the parsed result is unchanged (parse_structured dedups claims anyway)."""
+    if not isinstance(raw, str):
+        return raw
+    out, seen, in_claims = [], set(), False
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if re.match(r"^[-\u2022*]?\s*on-pack claims\s*:", s, re.I):
+            in_claims = True; out.append(ln); continue
+        if in_claims:
+            b = re.match(r"^[-\u2022*]\s*(.*)$", s)
+            if b is None and s:
+                in_claims = False
+            elif b is not None:
+                v = b.group(1).strip().lower()
+                if not v or v in seen:
+                    continue
+                seen.add(v)
+        out.append(ln)
+    return "\n".join(out)
+
+
 def parse_structured(raw: str) -> Optional[Dict[str, object]]:
     """Canonical dict {CANON_KEY: str, 'On-pack claims': [str]} or None if the output is unusable
     (fewer than 6 of 7 fields, meta commentary, degenerate repetition). Values 'Unknown' are kept."""
     if not isinstance(raw, str) or not raw.strip():
         return None
-    if _contains_banned_meta(raw):
+    if _contains_banned_meta(_without_claim_bullets(raw)):   # claims are printed text, copied verbatim (2026-12-18, A)
         return None
     key_re = re.compile(r"^\s*[-•*]?\s*([^:]{2,120}?)\s*:\s*(.*)$")
     bullet_re = re.compile(r"^\s*[-•*]\s+(.*)$")
@@ -81,6 +106,22 @@ def parse_structured(raw: str) -> Optional[Dict[str, object]]:
     claims = [c for c in _dedup_preserve_order(out.get("On-pack claims", [])) if c.lower() != "unknown"]
     out["On-pack claims"] = [c[:80].rstrip() for c in claims[:MAX_CLAIMS_FULL]]
     return out
+
+
+def _without_claim_bullets(raw: str) -> str:
+    """raw minus the bullet lines of the On-pack claims block (the meta-commentary check skips them:
+    a claim such as 'use ... according to the size' is text printed on the pack, not model commentary)."""
+    out, in_claims = [], False
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if re.match(r"^[-\u2022*]?\s*on-pack claims\s*:", s, re.I):
+            in_claims = True; out.append(ln); continue
+        if in_claims and re.match(r"^[-\u2022*]\s*", s):
+            continue
+        if s:
+            in_claims = False
+        out.append(ln)
+    return "\n".join(out)
 
 
 def _values_too_repetitive(raw: str, key_re, max_repeat: int = MAX_VALUE_REPEAT) -> bool:

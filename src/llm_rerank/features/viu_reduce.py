@@ -1,4 +1,5 @@
-"""Ported unchanged from the old repo dataset/reduce_viu.py. Used for the VIU variant
+"""Ported from the old repo dataset/reduce_viu.py; one change (2026-12-20): placeholder claims such as "- Unknown"
+(the model wrote "  -  - Unknown") are dropped, see _is_placeholder. Used for the VIU variant
 `structured_reduced` (one-line, <=3 claims). NOTE: RANK_CLAIM_KEYWORDS / _short_packaging are
 Beauty-oriented (shampoo, SPF, bottle/pump...); the variant is only meant for Beauty (E3)."""
 import re
@@ -43,6 +44,15 @@ NOISY_CLAIM_PATTERNS = [
     r"\bparaben[- ]?free\b",   # keep sometimes, but often hallucinated
     r"\bdermatologist tested\b",  # often hallucinated
 ]
+
+PLACEHOLDER_RE = re.compile(r"^(?:[-\u2022*\s]*unknown[\s.,;]*)+$", re.I)
+TRAILING_RE = re.compile(r"(?:\s+-\s+unknown[\s.]*)+$", re.I)
+
+
+def _is_placeholder(claim: str) -> bool:
+    """True for "Unknown" with any leading bullet marks ("- Unknown", "-  - Unknown"): no claim was readable."""
+    return bool(PLACEHOLDER_RE.match(claim))
+
 
 def _norm_space(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
@@ -140,7 +150,8 @@ def _dedup(items: List[str]) -> List[str]:
 def _filter_claims_for_rank(claims: List[str], max_claims: int) -> List[str]:
     if not claims:
         return []
-    claims = [_norm_space(c) for c in claims if c and c.lower() != "unknown"]
+    claims = [c for c in claims if c and not _is_placeholder(c)]
+    claims = [_norm_space(TRAILING_RE.sub("", c)) for c in claims]       # "Some claim...  - Unknown" on one line
     claims = _dedup(claims)
 
     # Remove very long claims
