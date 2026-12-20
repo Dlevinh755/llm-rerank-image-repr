@@ -32,6 +32,10 @@ GPU: RTX 5090 32 GB (Vast.ai). Mã: nhánh `claude/rtx5090`. Mọi metric là k�
 - `configs/*.yaml` đã commit ghi VD chính là `structured`, nhưng các run VD trên H100 dùng `structured_reduced`. Quy tắc G3 trên Beauty
   cũng chọn `structured_reduced`. Phiên này dùng đúng bản H100 (`configs/r5090/`, suy ra từ `config.yaml` đã lưu của từng run).
 - Sports: `g3_sports` ghi VD chính là `structured`, còn run H100 dùng `structured_reduced`. Cần chọn một bản và ghi rõ trong paper.
+- Số liệu Sports lệch Bảng 1 của paper: dữ liệu đang dùng có 10,185 người dùng, 6,060 sản phẩm, 97,872 tương tác; Bảng 1 ghi 10,217 / 6,077 / 98,210.
+  Lý do: 8 sản phẩm không có ảnh bị loại trước k-core (`data/exclusions/sports_no_image.json`). Vì vậy test
+  `test_g1_sports_matches_table1` FAIL khi có dữ liệu Sports (97 test khác đạt; 8 test VIP5 đạt trong venv riêng). Test được giữ nguyên;
+  cần cập nhật Bảng 1 hoặc chốt lại cách xử lý 8 sản phẩm này.
 
 ## Thời gian và chi phí
 
