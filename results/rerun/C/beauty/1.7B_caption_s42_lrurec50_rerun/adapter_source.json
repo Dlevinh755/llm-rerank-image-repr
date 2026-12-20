@@ -1,0 +1,7 @@
+{
+ "adapter": "outputs/beauty/1.7B_caption_s42_random49_rerun/adapter",
+ "base_model": "Qwen/Qwen3-1.7B",
+ "sha256": "049f334977315d43dea556c64c2630ed2f55533511ce687fa0653ef119225fde",
+ "selected_epoch": 3,
+ "ceiling": 4
+}

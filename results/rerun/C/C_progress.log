@@ -1,0 +1,20 @@
+2026-12-20T11:20:47Z preflight OK on machine C, commit 27531cd
+2026-12-20T11:20:49Z queue C started; job deadline 2026-12-21T00:02:59Z, hard stop 2026-12-21T00:17:59Z
+2026-12-20T11:20:49Z start beauty_1.7B_text
+2026-12-20T12:16:05Z end beauty_1.7B_text: 1.7B_text_s42_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.4541 / 0.4878 / 0.5093 / 0.4987, test NDCG@10 0.4869 R@10 0.7270
+2026-12-20T12:16:07Z start beauty_1.7B_caption
+2026-12-20T13:28:00Z end beauty_1.7B_caption: 1.7B_caption_s42_random49_rerun: selected epoch 3 of 4, val NDCG@10 0.4458 / 0.4804 / 0.5060 / 0.4975, test NDCG@10 0.4777 R@10 0.7112
+2026-12-20T13:28:02Z start beauty_1.7B_viu
+2026-12-20T15:01:06Z end beauty_1.7B_viu: 1.7B_viu_s42_random49_rerun: selected epoch 4 of 4, val NDCG@10 0.4537 / 0.4861 / 0.5040 / 0.5061, test NDCG@10 0.4829 R@10 0.7261  ** SELECTED EPOCH = CEILING **
+2026-12-20T15:01:08Z start e5_beauty_1.7B_text
+2026-12-20T15:06:31Z end e5_beauty_1.7B_text: 1.7B_text_s42_lrurec50_rerun: test NDCG@10 0.1095 R@10 0.1938
+2026-12-20T15:06:33Z start e5_beauty_1.7B_caption
+2026-12-20T15:13:50Z end e5_beauty_1.7B_caption: 1.7B_caption_s42_lrurec50_rerun: test NDCG@10 0.1100 R@10 0.1943
+2026-12-20T15:13:52Z start e5_beauty_1.7B_viu
+2026-12-20T15:23:42Z end e5_beauty_1.7B_viu: 1.7B_viu_s42_lrurec50_rerun: test NDCG@10 0.1071 R@10 0.1897
+2026-12-20T15:23:44Z start sports_0.6B_text
+2026-12-20T16:35:47Z end sports_0.6B_text: 0.6B_text_s42_random49_rerun: selected epoch 3 of 3, val NDCG@10 0.3374 / 0.3893 / 0.4027, test NDCG@10 0.3830 R@10 0.5957  ** SELECTED EPOCH = CEILING **
+2026-12-20T16:35:49Z start sports_0.6B_caption
+2026-12-20T18:08:10Z end sports_0.6B_caption: 0.6B_caption_s42_random49_rerun: selected epoch 3 of 3, val NDCG@10 0.3424 / 0.3907 / 0.4046, test NDCG@10 0.3855 R@10 0.5952  ** SELECTED EPOCH = CEILING **
+2026-12-20T18:08:12Z FINISH: QUEUE C ALL DONE
+2026-12-20T18:08:12Z machine cost so far: 3.67 USD
