@@ -6,12 +6,14 @@ in `results/rerun/` (CPU only; nothing here trains or scores a model).
 
 | Script | Output (under `paper/`) |
 |---|---|
+| `scripts/fetch_artifacts.py --dest artifacts` | downloads the per-user rankings and processed data (see below) |
 | `scripts/make_figures.py --results results` | `assets/fig_scale_beauty.*`, `assets/fig_delta_cap_text.*`, `generated/tables.tex`, `generated/numbers.csv` |
-| `scripts/stats_rerun.py --repo . --outputs <dir with outputs/>` | `generated/stats_rerun.csv` (paired bootstrap, Wilcoxon, Holm) |
-| `scripts/caption_gain_analysis.py --repo . --outputs <dir with outputs/> --data <dir with data/processed>` | `generated/caption_gain_*.csv`, `assets/fig_caption_gain.*` |
+| `scripts/stats_rerun.py --repo . --outputs artifacts/outputs` | `generated/stats_rerun.csv` (paired bootstrap, Wilcoxon, Holm) |
+| `scripts/caption_gain_analysis.py --repo . --outputs artifacts/outputs --data artifacts/data/processed` | `generated/caption_gain_*.csv`, `assets/fig_caption_gain.*` |
 | `scripts/make_pipeline_figure.py` | `assets/pipeline_recommend_v2.*` (Figure 1) |
 
-Run them from the repository root. `stats_rerun.py` and `caption_gain_analysis.py` need the per-user
-`rankings.jsonl` of each run (`outputs/<dataset>/<run>/rankings.jsonl`) and, for the caption analysis,
-`data/processed/<dataset>/{items.json,candidates/test_random49.jsonl,features/blip2_caption.json}`;
-these are stored in the Hugging Face dataset `Levinh755/llm-rerank-image-repr-artifacts`.
+Run them from the repository root. `make_figures.py` only needs `results/` in this repository.
+The paired tests and the caption analysis need the per-user `rankings.jsonl` of each run and the processed data,
+which are stored in the Hugging Face dataset
+[`Levinh755/llm-rerank-image-repr-artifacts`](https://huggingface.co/datasets/Levinh755/llm-rerank-image-repr-artifacts);
+`fetch_artifacts.py` downloads exactly those files (about 60 MB) with `huggingface_hub`.
