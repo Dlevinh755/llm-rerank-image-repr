@@ -38,6 +38,8 @@ def all_configs():
             c[f"beauty_{s}_{m}"] = cfg("beauty", s, m)
         c[f"e5_beauty_1.7B_{m}"] = e5(m)
         c[f"sports_0.6B_{m}"] = cfg("sports", "0.6B", m)                                # viu: not in any queue
+    for m in ("text", "caption"):                                                       # Sports 0.6B again with ceiling 5 (machine E)
+        c[f"sports_0.6B_{m}_cap5"] = cfg("sports", "0.6B", m, "rerun_cap5", epochs=5)
     c["sports_4B_caption"] = cfg("sports", "4B", "caption")
     for s in (43, 44):
         for m in ("text", "caption"):

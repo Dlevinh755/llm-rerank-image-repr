@@ -1,7 +1,7 @@
 # Shared part of scripts/session_rerun_{A,B,C,D}.sh (sourced; the caller sets M=A|B|C|D, then calls start_queue).
 #   * first call: preflight + setup in the foreground (errors are shown, nothing is stopped), then the queue goes to the background
 #   * one GPU job at a time (run_logged.py lock), HF push after every run, stop at the first error
-#   * budget: 7 USD at 0.54 USD/h counted from the start of the script (seconds already used by an earlier attempt on this
+#   * budget: BUDGET_USD (default 7) USD at 0.54 USD/h counted from the start of the script (seconds already used by an earlier attempt on this
 #     machine are added); a running job is cut RESERVE_S before the limit so that the final push fits
 #   * every ending (done, error, budget) runs finish(): push, git push, sha256, credentials removed, instance stopped
 #   * a watchdog stops the instance at the limit even if finish() hangs
@@ -9,10 +9,11 @@
 SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 cd "$(dirname "$SELF")/.." || exit 1
 T0=$(date +%s)
-[ -d /venv/main/bin ] && export PATH=/venv/main/bin:$PATH
+command -v python > /dev/null || export PATH=/venv/main/bin:$PATH   # only when no python is found (the queue tests put stubs first)
 export HF_SYNC_REPO=${HF_SYNC_REPO:-Levinh755/llm-rerank-image-repr-artifacts} TOKENIZERS_PARALLELISM=false
 BRANCH=claude/rerun
-BUDGET_S=$(awk 'BEGIN{printf "%d", 7 / 0.54 * 3600}')          # 46666 s = 12.96 h
+BUDGET_USD=${BUDGET_USD:-7}                                     # the caller may set another limit (E: 4 USD)
+BUDGET_S=$(awk -v u="$BUDGET_USD" 'BEGIN{printf "%d", u / 0.54 * 3600}')   # 7 USD: 46666 s = 12.96 h
 RESERVE_S=900
 LD=outputs/logs_rerun; JD=$LD/$M; L=$LD/${M}_progress.log; FLOG=$HOME/rerun_${M}_finish.log
 mkdir -p "$JD/done"
@@ -79,7 +80,7 @@ push_git() {
 
 fail() { finish "STOPPED at the first error: $*"; }
 budget_left() { echo $(( DEADLINE - $(date +%s) )); }
-budget_stop() { finish "STOPPED: budget of 7 USD reached ($*)"; }
+budget_stop() { finish "STOPPED: budget of $BUDGET_USD USD reached ($*)"; }
 
 # job NAME RUN_DIR command...   (runs, pushes RUN_DIR, logs the selected epoch; returns only on success)
 job() {
@@ -139,7 +140,7 @@ start_queue() {
   trap 'finish "STOPPED: the queue script ended unexpectedly"' EXIT
   trap 'say "interrupted by hand: machine NOT stopped now; the watchdog still stops it at the budget limit"; trap - EXIT; exit 130' INT TERM
   [ -f "$JD/watchdog.pid" ] && kill "$(cat "$JD/watchdog.pid")" 2> /dev/null
-  ( trap - EXIT INT TERM; s=$(( LIMIT - $(date +%s) )); [ $s -gt 0 ] && sleep $s; say "WATCHDOG: 7 USD reached, stopping the instance"; wipe_credentials; stop_machine ) &
+  ( trap - EXIT INT TERM; s=$(( LIMIT - $(date +%s) )); [ $s -gt 0 ] && sleep $s; say "WATCHDOG: $BUDGET_USD USD reached, stopping the instance"; wipe_credentials; stop_machine ) &
   echo $! > "$JD/watchdog.pid"
   say "queue $M started; job deadline $(date -u -d "@$DEADLINE" +%FT%TZ), hard stop $(date -u -d "@$LIMIT" +%FT%TZ)"
 }

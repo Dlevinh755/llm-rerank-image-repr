@@ -30,10 +30,11 @@ exit 0''',
 }
 
 
-def simulate(tmp_path, machine, used=0, **env):
+def simulate(tmp_path, machine, used=0, script=None, **env):
     root, stub, home = tmp_path / "repo", tmp_path / "stub", tmp_path / "home"
     (root / "scripts").mkdir(parents=True); stub.mkdir(); home.mkdir()
-    for f in ("rerun_lib.sh", f"session_rerun_{machine}.sh"):
+    script = script or f"session_rerun_{machine}.sh"
+    for f in ("rerun_lib.sh", script):
         (root / "scripts" / f).write_bytes((ROOT / "scripts" / f).read_bytes().replace(b"\r\n", b"\n"))
     for n, body in STUBS.items():
         (stub / n).write_bytes(("#!/bin/bash\n" + body + "\n").encode()); (stub / n).chmod(0o755)
@@ -42,7 +43,7 @@ def simulate(tmp_path, machine, used=0, **env):
     e = {**os.environ, "HOME": home.as_posix(), "HF_HOME": (home / "hf").as_posix(), "STUB": stub.as_posix(), "FAIL_JOB": "-",
          "GATE_RC": "0", "CONTAINER_ID": "1", "CONTAINER_API_KEY": "k", "RERUN_T0": str(int(time.time()) - used), **files, **env}
     cmd = ('S=$(cd "$STUB" && pwd); export PATH="$S:$PATH"; for c in python git vastai sleep; do '
-           '[ "$(command -v $c)" = "$S/$c" ] || exit 99; done; exec bash scripts/session_rerun_%s.sh' % machine)
+           '[ "$(command -v $c)" = "$S/$c" ] || exit 99; done; exec bash scripts/%s' % script)
     with open(tmp_path / "out.txt", "w") as f:              # a file, not a pipe: the watchdog outlives the queue
         rc = subprocess.run([BASH, "-c", cmd], cwd=root, env=e, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=300).returncode
     assert rc == 0, (tmp_path / "out.txt").read_text()

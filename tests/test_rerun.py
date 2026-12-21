@@ -55,7 +55,7 @@ def test_common_training_protocol_and_ceilings():
             assert not c.val_each_epoch
             continue
         assert c.val_each_epoch and c.test_selected_only, n
-        want = 2 if "smoke" in n else cap[c.dataset, c.size]
+        want = 2 if "smoke" in n else 5 if n.endswith("_cap5") else cap[c.dataset, c.size]
         assert t.epochs == want, n
         assert c.limit_users == (200 if "smoke" in n else None) and c.train_limit_users is None, n
 

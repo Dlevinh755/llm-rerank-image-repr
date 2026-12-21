@@ -68,7 +68,9 @@ def summary(run) -> str:
 def collect(machine, root=ROOT):
     dst = Path(root) / "results" / "rerun" / machine
     n = 0
-    for m in sorted((Path(root) / "outputs").glob("*/*rerun*/metrics.json")):
+    import os
+    pattern = os.environ.get("RERUN_COLLECT", "*rerun*")       # E: only its own runs, not those left on this disk by A
+    for m in sorted((Path(root) / "outputs").glob(f"*/{pattern}/metrics.json")):
         run = m.parent
         if "_partial_" in run.name:
             continue
