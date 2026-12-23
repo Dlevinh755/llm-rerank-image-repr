@@ -55,17 +55,17 @@ ax.text(13, 35.0, "test: history includes the validation item", ha="center", fon
 
 panel(31, 32, 42, 22, "Stage 1: candidate construction  $f_{\\mathrm{cand}}: H_u \\to C_u$")
 box(33, 39.5, 18.5, 10.5, fc="white", ec=BLUE, lw=1.2)
-ax.text(42.25, 47.6, "Main setting (random49)", ha="center", fontsize=8, weight="bold", color=BLUE)
+ax.text(42.25, 47.6, "Main setting", ha="center", fontsize=8, weight="bold", color=BLUE)
 ax.text(42.25, 43.2, "held-out item\n+ 49 negatives sampled\nuniformly from unseen items", ha="center", va="center",
         fontsize=7.3, color=INK, linespacing=1.3)
 ax.text(42.25, 40.4, "fixed seed, shared by all runs", ha="center", fontsize=6.8, color=MUTED)
 box(52.5, 39.5, 18.5, 10.5, fc="white", ec=MUTED, lw=0.9)
 ax.add_patch(FancyBboxPatch((52.5, 39.5), 18.5, 10.5, boxstyle="round,pad=0,rounding_size=0.6", fc="none",
                             ec=MUTED, lw=0.9, ls=(0, (3, 2))))
-ax.text(61.75, 47.6, "Additional experiment (E5)", ha="center", fontsize=8, weight="bold", color=MUTED)
+ax.text(61.75, 47.6, "Additional experiment", ha="center", fontsize=8, weight="bold", color=MUTED)
 ax.text(61.75, 43.2, "top-50 items of a\ntrained LRURec retriever\n(held-out item may be absent)",
         ha="center", va="center", fontsize=7.3, color=INK, linespacing=1.3)
-ax.text(61.75, 40.4, "used only in E5", ha="center", fontsize=6.8, color=MUTED)
+ax.text(61.75, 40.4, "used only in this experiment", ha="center", fontsize=6.8, color=MUTED)
 ax.text(52, 35.0, "candidates are shuffled; $M = 50$", ha="center", fontsize=7.5, color=MUTED)
 
 panel(79, 32, 40, 22, "Candidate set $C_u$  ($M = 50$)")
@@ -85,8 +85,8 @@ arrow((73.2, 42.5), (78.8, 42.5))
 # ---------------- row 2 ----------------
 panel(1, 2, 26, 26, "Item representation $\\phi(\\cdot)$")
 reps = [("Text", "title + metadata", BLUE),
-        ("CAP-BLIP2", "text (CAP: short BLIP-2 caption)", ORANGE),
-        ("MLLM-VD", "text (VD: reduced Qwen3-VL\ndescription: brand, name, type,\nsize, container, claims)", TEAL)]
+        ("CAP-BLIP2", "text (Image: short BLIP-2 caption)", ORANGE),
+        ("MLLM-VD", "text (VIU: reduced Qwen3-VL\ndescription: brand, name, type,\nsize, container, claims)", TEAL)]
 ys = [19.5, 13.3, 4.0]
 hs = [4.6, 4.6, 7.8]
 for (name, desc, col), y, h in zip(reps, ys, hs):

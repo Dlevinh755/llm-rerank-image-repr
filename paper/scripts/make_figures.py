@@ -202,8 +202,10 @@ def main():
             e = m["_eff"]
             h = gpu_hours(m)
             ms = e["score_seconds"] / e["score_prompt_tokens"]["n"] * 1000
+            # peak VRAM: torch.cuda.max_memory_allocated during training / during scoring (GB)
             out.append(f"Qwen3-{s} & {mo} & {e['score_prompt_tokens']['mean']:,.0f} & {e['train_seconds']/60:.1f} & "
-                       f"{h*60:.1f} & {h*USD_PER_HOUR:.2f} & {ms:.0f} & {f4(m['NDCG@10'])} \\\\")
+                       f"{h*60:.1f} & {h*USD_PER_HOUR:.2f} & {ms:.0f} & {e['train_peak_vram_gb']:.1f} / "
+                       f"{e['score_peak_vram_gb']:.1f} & {f4(m['NDCG@10'])} \\\\")
     out.append("% --- Sports ---")
     for k, m in S.items():
         tok = m["_eff"].get("score_prompt_tokens", {}).get("mean")
