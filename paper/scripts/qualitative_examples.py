@@ -1,7 +1,7 @@
 """Two qualitative examples of how captions change the ranking of Qwen3-0.6B on Beauty (seed 42), chosen by a fixed rule.
 
 Rule: among test users whose held-out item has a short (not truncated) text -- the group in which the caption gain
-concentrates (Figure 4) -- take the user whose held-out item gains the most ranks with CAP compared with Text, and the
+concentrates (Figure 5) -- take the user whose held-out item gains the most ranks with CAP compared with Text, and the
 user whose held-out item loses the most. Ranks are expected ranks under random tie-breaking (1 + number of
 higher-scored candidates + half the number of tied ones); ties of the rule are broken by the smaller user id.
 

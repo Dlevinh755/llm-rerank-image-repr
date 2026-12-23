@@ -11,6 +11,7 @@ in `results/rerun/` (CPU only; nothing here trains or scores a model).
 | `scripts/stats_rerun.py --repo . --outputs artifacts/outputs` | `generated/stats_rerun.csv` (paired bootstrap, Wilcoxon, Holm) |
 | `scripts/caption_gain_analysis.py --repo . --outputs artifacts/outputs --data artifacts/data/processed` | `generated/caption_gain_*.csv`, `assets/fig_caption_gain.*` |
 | `scripts/qualitative_examples.py --outputs artifacts/outputs --data artifacts/data/processed` | `generated/qualitative_examples.tex`, `generated/qualitative_examples.csv` (Table B1) |
+| `scripts/make_baseline_figure.py` | `assets/fig_baselines.*` (Figure 4), from the Table 10 values in `data/table10_baselines.csv` |
 | `scripts/make_pipeline_figure.py` | `assets/pipeline_recommend_v2.*` (Figure 1) |
 
 Run them from the repository root. `make_figures.py` only needs `results/` in this repository.
